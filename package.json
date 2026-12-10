@@ -46,6 +46,6 @@
     "oxfmt": "^0.42.0",
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
