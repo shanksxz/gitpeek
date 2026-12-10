@@ -1,7 +1,6 @@
 "use client";
 
 import { Search } from "lucide-react";
-import type { Dispatch, SetStateAction } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,17 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { imageTypeFilters, imageSortOptions } from "@/features/gallery/lib/filter-parsers";
-
-type ImageTypeFilter = (typeof imageTypeFilters)[number];
-type ImageSort = (typeof imageSortOptions)[number];
-
-interface GalleryFilters {
-  type: ImageTypeFilter;
-  folder: string;
-  search: string;
-  sort: ImageSort;
-}
+import { isImageSort } from "@/features/gallery/lib/filter-parsers";
+import type { ImageFilterState, ImageSort, ImageTypeFilter } from "@/features/gallery/types";
 
 const TYPE_FILTERS: Array<{ label: string; value: ImageTypeFilter }> = [
   { label: "All", value: "all" },
@@ -56,10 +46,10 @@ interface FilterBarProps {
   disabled?: boolean;
   loading?: boolean;
   refreshing?: boolean;
-  filters: GalleryFilters;
+  filters: ImageFilterState;
   searchValue: string;
-  onSearchChange: Dispatch<SetStateAction<string>>;
-  setFilters: (update: Partial<GalleryFilters>) => void;
+  onSearchChange: (search: string) => void;
+  setFilters: (update: Partial<ImageFilterState>) => void;
   folders: string[];
   visibleCount: number;
   totalCount: number;
@@ -130,7 +120,9 @@ export function FilterBar({
         </Select>
         <Select
           value={filters.sort}
-          onValueChange={(sort) => setFilters({ sort: sort as ImageSort })}
+          onValueChange={(sort) => {
+            if (isImageSort(sort)) setFilters({ sort });
+          }}
           disabled={disabled}
         >
           <SelectTrigger aria-label="Sort images" className={selectTriggerClass}>

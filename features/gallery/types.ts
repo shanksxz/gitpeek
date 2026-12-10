@@ -1,3 +1,5 @@
+import type { imageSortOptions, imageTypeFilters } from "@/features/gallery/lib/filter-parsers";
+
 export interface RepoImage {
   id: string;
   path: string;
@@ -9,19 +11,9 @@ export interface RepoImage {
   rawUrl: string;
 }
 
-export type ImageTypeFilter =
-  | "all"
-  | "png"
-  | "jpg"
-  | "jpeg"
-  | "gif"
-  | "svg"
-  | "webp"
-  | "avif"
-  | "bmp"
-  | "ico";
+export type ImageTypeFilter = (typeof imageTypeFilters)[number];
 
-export type ImageSort = "path" | "name" | "size-desc" | "size-asc";
+export type ImageSort = (typeof imageSortOptions)[number];
 
 export interface ImageFilterState {
   type: ImageTypeFilter;

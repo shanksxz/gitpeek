@@ -21,3 +21,7 @@ export const filterParsers = {
   search: parseAsString.withDefault(""),
   sort: parseAsStringLiteral(imageSortOptions).withDefault("path"),
 };
+
+export function isImageSort(value: string): value is (typeof imageSortOptions)[number] {
+  return (imageSortOptions as readonly string[]).includes(value);
+}
