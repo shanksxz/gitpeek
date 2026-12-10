@@ -2,6 +2,7 @@ pre-commit:
   parallel: true
   commands:
     lint:
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
       run: pnpm run lint {staged_files}
     fmt-check:
       run: pnpm run fmt:check {staged_files}
