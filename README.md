@@ -16,6 +16,7 @@ Quality checks:
 pnpm lint
 pnpm typecheck
 pnpm check
+pnpm react:doctor
 pnpm build
 ```
 

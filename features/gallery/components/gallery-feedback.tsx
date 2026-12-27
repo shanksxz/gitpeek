@@ -1,3 +1,4 @@
+import type { RepoTreeError } from "@/features/github/lib/fetch-repo-tree";
 import { cn } from "@/lib/utils";
 
 export function ErrorBanner({
@@ -20,6 +21,20 @@ export function ErrorBanner({
       <p className="font-medium text-destructive">{title}</p>
       <p className="mt-1 text-muted-foreground">{message}</p>
     </div>
+  );
+}
+
+const repoTreeErrorTitles: Partial<Record<RepoTreeError["code"], string>> = {
+  RATE_LIMIT: "GitHub rate limit reached",
+  NOT_FOUND: "Repo not found",
+};
+
+export function RepoTreeErrorBanner({ error }: { error: RepoTreeError }) {
+  return (
+    <ErrorBanner
+      title={repoTreeErrorTitles[error.code] ?? "Could not load repo tree"}
+      message={error.message}
+    />
   );
 }
 
