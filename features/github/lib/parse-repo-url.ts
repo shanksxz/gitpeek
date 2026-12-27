@@ -1,10 +1,16 @@
+import { githubUrl } from "@/features/github/lib/github-url";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
-function normalizeGithubPathname(pathname: string): string[] {
-  return pathname
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => decodeURIComponent(segment));
+/** Splits a pathname into decoded segments, or returns null if its percent-encoding is broken. */
+function normalizeGithubPathname(pathname: string): string[] | null {
+  try {
+    return pathname
+      .split("/")
+      .filter(Boolean)
+      .map((segment) => decodeURIComponent(segment));
+  } catch {
+    return null;
+  }
 }
 
 function parseShorthand(input: string): ParsedGithubUrl | null {
@@ -22,14 +28,14 @@ function parseShorthand(input: string): ParsedGithubUrl | null {
       owner,
       repo,
       branch,
-      sourceUrl: `https://github.com/${owner}/${repo}/tree/${branch}`,
+      sourceUrl: githubUrl({ owner, repo, branch }),
     };
   }
 
   return {
     owner,
     repo,
-    sourceUrl: `https://github.com/${owner}/${repo}`,
+    sourceUrl: githubUrl({ owner, repo }),
   };
 }
 
@@ -50,7 +56,7 @@ export function parseGithubRepoUrl(input: string): ParsedGithubUrl | null {
   if (url.search || url.hash) return null;
 
   const segments = normalizeGithubPathname(url.pathname);
-  if (segments.length < 2) return null;
+  if (!segments || segments.length < 2) return null;
 
   const [owner, repo, kind, ...rest] = segments;
   if (!owner || !repo) return null;
@@ -62,7 +68,7 @@ export function parseGithubRepoUrl(input: string): ParsedGithubUrl | null {
     return {
       owner,
       repo: normalizedRepo,
-      sourceUrl: `https://github.com/${owner}/${normalizedRepo}`,
+      sourceUrl: githubUrl({ owner, repo: normalizedRepo }),
     };
   }
 
@@ -77,6 +83,6 @@ export function parseGithubRepoUrl(input: string): ParsedGithubUrl | null {
     owner,
     repo: normalizedRepo,
     branch,
-    sourceUrl: `https://github.com/${owner}/${normalizedRepo}/tree/${branch}`,
+    sourceUrl: githubUrl({ owner, repo: normalizedRepo, branch }),
   };
 }

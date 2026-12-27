@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeaderRepoBox } from "@/features/home/header-repo-box";
 
 export function Header() {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
     <header className="w-full border-b border-border">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 md:px-6">
         <Link
           href="/"
           className="text-base font-semibold tracking-tight transition-opacity hover:opacity-70"
@@ -19,6 +20,9 @@ export function Header() {
           gitpeek
         </Link>
 
+        <div className="flex min-w-0 flex-1 justify-end">
+          <HeaderRepoBox />
+        </div>
         {/* Icons swap via the `dark:` class, so server and client render identical markup — no mount gate needed. */}
         <Button
           type="button"

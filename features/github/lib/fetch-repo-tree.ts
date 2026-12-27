@@ -159,3 +159,28 @@ export async function fetchGithubTree({
     truncated: payload.truncated,
   };
 }
+
+/** Branch names, up to the 100 GitHub returns in one request. */
+export async function fetchGithubBranches({
+  owner,
+  repo,
+  signal,
+}: {
+  owner: string;
+  repo: string;
+  signal?: AbortSignal;
+}): Promise<string[]> {
+  const response = await githubGet<Array<{ name: string }>>(
+    `${GITHUB_API_BASE}/repos/${owner}/${repo}/branches?per_page=100`,
+    signal,
+  );
+
+  throwForGithubStatus({
+    status: response.status,
+    remaining: response.headers["x-ratelimit-remaining"],
+    retryAfter: response.headers["retry-after"],
+    message: (response.data as GithubErrorResponse | undefined)?.message,
+  });
+
+  return response.data.map((branch) => branch.name);
+}
