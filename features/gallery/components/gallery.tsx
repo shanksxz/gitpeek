@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useQueryStates } from "nuqs";
 
-import { RepoTreeError } from "@/features/github/lib/fetch-repo-tree";
 import { useDebouncedQuerySearch } from "@/features/gallery/hooks/use-debounced-query-search";
 import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
 import { useRepoTree } from "@/features/gallery/hooks/use-repo-tree";
@@ -11,17 +10,20 @@ import { filterParsers } from "@/features/gallery/lib/filter-parsers";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
 import { FilterBar } from "./filter-bar";
-import { GalleryLightbox } from "./gallery-lightbox";
-import { EmptyState, ErrorBanner, RepoTreeErrorBanner } from "./gallery-feedback";
+import { EmptyState, RepoErrorState, TruncatedNotice } from "./gallery-feedback";
 import { GalleryHeader } from "./gallery-header";
-import { VirtualGrid } from "./virtual-grid";
+import { GalleryLightbox } from "./gallery-lightbox";
+import { GridSkeleton, VirtualGrid } from "./virtual-grid";
+
+function describeCount(visible: number, total: number): string {
+  const totalLabel = `${total.toLocaleString("en")} ${total === 1 ? "image" : "images"}`;
+  return visible === total ? totalLabel : `${visible.toLocaleString("en")} of ${totalLabel}`;
+}
 
 export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   const [filters, setFilters] = useQueryStates(filterParsers);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
-  const repoQuery = useRepoTree(repo);
-  const isInitialLoad = repoQuery.isPending;
-  const isRefreshing = repoQuery.isFetching && !isInitialLoad;
+  const { data, error, images, isPending } = useRepoTree(repo);
   const updateFilters = (update: Partial<typeof filters>) => {
     void setFilters(update, {
       history: "replace",
@@ -32,7 +34,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
     search: filters.search,
     onSearchCommit: (search) => updateFilters({ search }),
   });
-  const { filteredImages, folders } = useImageFilter(repoQuery.images, {
+  const { filteredImages, folders, formats } = useImageFilter(images, {
     ...filters,
     search: deferredSearch,
   });
@@ -44,67 +46,60 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   }
 
   const hasFilters =
-    filters.type !== "all" ||
-    filters.folder !== "all" ||
-    searchInput.trim().length > 0 ||
-    filters.sort !== "path";
+    filters.type !== "all" || filters.folder !== "all" || searchInput.trim().length > 0;
 
-  const treeError = repoQuery.error instanceof RepoTreeError ? repoQuery.error : null;
+  const clearFilters = () => {
+    setSearchInput("");
+    updateFilters({ type: "all", folder: "all", search: "" });
+  };
+
+  const describeStatus = () => {
+    if (isPending) return "Scanning repo…";
+    return data ? describeCount(filteredImages.length, images.length) : "";
+  };
+
+  const renderResults = () => {
+    if (isPending) return <GridSkeleton />;
+    if (filteredImages.length === 0) {
+      return <EmptyState hasFilters={hasFilters} onClearFilters={clearFilters} />;
+    }
+    return <VirtualGrid images={filteredImages} onOpen={setActiveImageId} />;
+  };
 
   return (
-    <section className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 md:py-10">
-      <GalleryHeader
-        repo={repo}
-        resolvedBranch={repoQuery.data?.branch}
-        isInitialLoad={isInitialLoad}
-        isRefreshing={isRefreshing}
-        imageCount={repoQuery.images.length}
-        treeObjectCount={repoQuery.data?.tree.length ?? 0}
-      />
+    <div
+      data-backdrop={filters.backdrop}
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-6 md:px-6 md:pt-8"
+    >
+      <GalleryHeader repo={repo} branch={data?.branch ?? repo.branch} status={describeStatus()} />
 
-      <div className="flex min-h-0 flex-col gap-6">
-        {treeError ? <RepoTreeErrorBanner error={treeError} /> : null}
-
-        {repoQuery.data?.truncated ? (
-          <ErrorBanner
-            title="Large repository response was truncated"
-            message="GitHub cut the recursive tree short. Results may be incomplete for this repo."
+      {error && !data ? (
+        <RepoErrorState error={error} />
+      ) : (
+        <>
+          <FilterBar
+            disabled={isPending}
+            filters={filters}
+            searchValue={searchInput}
+            onSearchChange={setSearchInput}
+            setFilters={updateFilters}
+            folders={folders}
+            formats={formats}
+            totalCount={images.length}
           />
-        ) : null}
-
-        <FilterBar
-          disabled={isInitialLoad}
-          loading={isInitialLoad}
-          refreshing={isRefreshing}
-          filters={filters}
-          searchValue={searchInput}
-          onSearchChange={setSearchInput}
-          setFilters={updateFilters}
-          folders={folders}
-          visibleCount={filteredImages.length}
-          totalCount={repoQuery.images.length}
-        />
-
-        {isInitialLoad ? (
-          <VirtualGrid images={[]} isLoading onOpen={() => undefined} />
-        ) : filteredImages.length > 0 ? (
-          <VirtualGrid
-            images={filteredImages}
-            isLoading={false}
-            onOpen={(index) => setActiveImageId(filteredImages[index]?.id ?? null)}
-          />
-        ) : treeError ? null : (
-          <EmptyState hasRepo hasFilters={hasFilters} />
-        )}
-      </div>
+          {data?.truncated ? <TruncatedNotice /> : null}
+          <div className="pt-2">{renderResults()}</div>
+        </>
+      )}
 
       <GalleryLightbox
         images={filteredImages}
         activeImageId={activeImageId}
-        open={activeImageId !== null}
+        backdrop={filters.backdrop}
+        onBackdropChange={(backdrop) => updateFilters({ backdrop })}
         onClose={() => setActiveImageId(null)}
-        onNavigate={(imageId) => setActiveImageId(imageId)}
+        onNavigate={setActiveImageId}
       />
-    </section>
+    </div>
   );
 }

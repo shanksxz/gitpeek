@@ -1,8 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Search } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -12,112 +12,73 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { isImageSort } from "@/features/gallery/lib/filter-parsers";
-import type { ImageFilterState, ImageSort, ImageTypeFilter } from "@/features/gallery/types";
+import type {
+  FormatCount,
+  ImageFilterState,
+  ImageSort,
+  ImageTypeFilter,
+} from "@/features/gallery/types";
 
-const TYPE_FILTERS: Array<{ label: string; value: ImageTypeFilter }> = [
-  { label: "All", value: "all" },
-  { label: "PNG", value: "png" },
-  { label: "JPG", value: "jpg" },
-  { label: "JPEG", value: "jpeg" },
-  { label: "GIF", value: "gif" },
-  { label: "SVG", value: "svg" },
-  { label: "WebP", value: "webp" },
-  { label: "AVIF", value: "avif" },
-  { label: "BMP", value: "bmp" },
-  { label: "ICO", value: "ico" },
+import { BackdropToggle } from "./backdrop-toggle";
+
+const SORT_OPTIONS: Array<{ value: ImageSort; label: string }> = [
+  { value: "path", label: "Sort by path" },
+  { value: "name", label: "Sort by name" },
+  { value: "size-desc", label: "Largest first" },
+  { value: "size-asc", label: "Smallest first" },
 ];
 
-const SORT_OPTIONS: Array<{
-  value: ImageSort;
-  label: string;
-}> = [
-  { value: "path", label: "Sort: Path" },
-  { value: "name", label: "Sort: Name" },
-  { value: "size-desc", label: "Sort: Size ↓" },
-  { value: "size-asc", label: "Sort: Size ↑" },
-];
-
-const selectTriggerClass =
-  "h-10 w-full min-w-0 rounded-lg border-0 bg-muted/60 px-3 text-sm shadow-none focus:ring-2 focus:ring-ring/50 dark:bg-muted/40 [&_svg]:text-muted-foreground";
+const selectTriggerClass = "w-full min-w-0 text-sm data-[size=default]:h-9 md:w-44";
 
 interface FilterBarProps {
-  disabled?: boolean;
-  loading?: boolean;
-  refreshing?: boolean;
+  disabled: boolean;
   filters: ImageFilterState;
   searchValue: string;
   onSearchChange: (search: string) => void;
   setFilters: (update: Partial<ImageFilterState>) => void;
   folders: string[];
-  visibleCount: number;
+  formats: FormatCount[];
   totalCount: number;
 }
 
 export function FilterBar({
-  disabled = false,
-  loading = false,
-  refreshing = false,
+  disabled,
   filters,
   searchValue,
   onSearchChange,
   setFilters,
   folders,
-  visibleCount,
+  formats,
   totalCount,
 }: FilterBarProps) {
   return (
-    <section className="grid gap-5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {TYPE_FILTERS.map((filter) => {
-          const active = filter.value === filters.type;
-          return (
-            <Button
-              key={filter.value}
-              type="button"
-              variant={active ? "secondary" : "ghost"}
-              size="sm"
-              className={cn("rounded-full px-3 text-xs font-normal", active && "font-medium")}
-              disabled={disabled}
-              onClick={() => setFilters({ type: filter.value })}
-            >
-              {filter.label}
-            </Button>
-          );
-        })}
-      </div>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)_minmax(0,0.85fr)_auto] lg:items-center">
-        <label className="relative block min-w-0">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+    <section
+      aria-label="Filters"
+      className="z-10 -mx-4 grid grid-cols-1 gap-3 border-b border-border bg-background px-4 py-3 md:sticky md:top-0 md:mx-0 md:px-0"
+    >
+      <div className="grid grid-cols-2 gap-2 md:flex">
+        <label className="relative col-span-2 block min-w-0 md:flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
+            type="search"
             value={searchValue}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search by filename or path"
+            placeholder="Search by name or path"
             aria-label="Search images"
             disabled={disabled}
-            className="h-10 rounded-lg border-0 bg-muted/60 pl-10 text-sm dark:bg-muted/40"
+            className="h-9 pl-9 text-base md:text-sm"
           />
         </label>
-        <Select
+        <FolderSelect
+          folders={folders}
           value={filters.folder}
-          onValueChange={(folder) => setFilters({ folder })}
+          onChange={(folder) => setFilters({ folder })}
           disabled={disabled}
-        >
-          <SelectTrigger aria-label="Filter by folder" className={selectTriggerClass}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All folders</SelectItem>
-              {folders.map((folder) => (
-                <SelectItem key={folder} value={folder}>
-                  {folder}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        />
         <Select
           value={filters.sort}
           onValueChange={(sort) => {
@@ -128,7 +89,7 @@ export function FilterBar({
           <SelectTrigger aria-label="Sort images" className={selectTriggerClass}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper" align="end">
             <SelectGroup>
               {SORT_OPTIONS.map(({ value, label }) => (
                 <SelectItem key={value} value={value}>
@@ -138,14 +99,93 @@ export function FilterBar({
             </SelectGroup>
           </SelectContent>
         </Select>
-        <div className="flex items-center text-sm text-muted-foreground lg:justify-end lg:pl-2">
-          {loading
-            ? "Scanning…"
-            : refreshing
-              ? `Refreshing… ${visibleCount} / ${totalCount} images`
-              : `${visibleCount} / ${totalCount} images`}
-        </div>
+      </div>
+      <div className="flex min-h-8 items-center gap-4">
+        <FormatTabs
+          formats={formats}
+          active={filters.type}
+          totalCount={totalCount}
+          onChange={(type) => setFilters({ type })}
+        />
+        <BackdropToggle
+          value={filters.backdrop}
+          onChange={(backdrop) => setFilters({ backdrop })}
+          className="ml-auto"
+        />
       </div>
     </section>
+  );
+}
+
+interface FolderSelectProps {
+  folders: string[];
+  value: string;
+  onChange: (folder: string) => void;
+  disabled: boolean;
+}
+
+function FolderSelect({ folders, value, onChange, disabled }: FolderSelectProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Select
+      open={open}
+      onOpenChange={setOpen}
+      value={value}
+      onValueChange={onChange}
+      disabled={disabled}
+    >
+      <SelectTrigger aria-label="Filter by folder" className={selectTriggerClass}>
+        <SelectValue>{value === "all" ? "All folders" : value}</SelectValue>
+      </SelectTrigger>
+      <SelectContent position="popper" align="end">
+        {/* Radix keeps closed items mounted, which makes typing slow in repos with many folders. */}
+        {open ? (
+          <SelectGroup>
+            <SelectItem value="all">All folders</SelectItem>
+            {folders.map((folder) => (
+              <SelectItem key={folder} value={folder}>
+                {folder}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        ) : null}
+      </SelectContent>
+    </Select>
+  );
+}
+
+interface FormatTabsProps {
+  formats: FormatCount[];
+  active: ImageTypeFilter;
+  totalCount: number;
+  onChange: (type: ImageTypeFilter) => void;
+}
+
+function FormatTabs({ formats, active, totalCount, onChange }: FormatTabsProps) {
+  // With a single format there is nothing to choose, unless a shared link already filters by type.
+  if (formats.length < 2 && active === "all") return null;
+
+  const options: FormatCount[] = [{ type: "all", count: totalCount }, ...formats];
+
+  return (
+    <div
+      role="group"
+      aria-label="Filter by format"
+      className="-ml-1 flex min-w-0 gap-1 overflow-x-auto p-1 [scrollbar-width:none]"
+    >
+      {options.map(({ type, count }) => (
+        <button
+          key={type}
+          type="button"
+          aria-pressed={type === active}
+          onClick={() => onChange(type)}
+          className="h-8 shrink-0 cursor-pointer rounded-md px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-secondary aria-pressed:text-foreground"
+        >
+          {type === "all" ? "All" : type.toUpperCase()}{" "}
+          <span className="tabular-nums opacity-70">{count.toLocaleString("en")}</span>
+        </button>
+      ))}
+    </div>
   );
 }

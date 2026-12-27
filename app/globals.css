@@ -4,49 +4,47 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Based on the Sandstone theme by Ozan Guner on tweakcn.com, with some colours adjusted for contrast. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.1448 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.1448 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.1448 0 0);
-  --primary: oklch(0.5555 0 0);
-  --primary-foreground: oklch(0.9851 0 0);
-  --secondary: oklch(0.9702 0 0);
-  --secondary-foreground: oklch(0.2046 0 0);
-  --muted: oklch(0.9702 0 0);
-  --muted-foreground: oklch(0.5486 0 0);
-  --accent: oklch(0.9702 0 0);
-  --accent-foreground: oklch(0.2046 0 0);
-  --destructive: oklch(0.583 0.2387 28.4765);
-  --destructive-foreground: oklch(0.9702 0 0);
-  --border: oklch(0.9219 0 0);
-  --input: oklch(0.9219 0 0);
-  --ring: oklch(0.709 0 0);
-  --chart-1: oklch(0.5555 0 0);
-  --chart-2: oklch(0.5555 0 0);
-  --chart-3: oklch(0.5555 0 0);
-  --chart-4: oklch(0.5555 0 0);
-  --chart-5: oklch(0.5555 0 0);
-  --sidebar: oklch(0.9851 0 0);
-  --sidebar-foreground: oklch(0.1448 0 0);
-  --sidebar-primary: oklch(0.2046 0 0);
-  --sidebar-primary-foreground: oklch(0.9851 0 0);
-  --sidebar-accent: oklch(0.9702 0 0);
-  --sidebar-accent-foreground: oklch(0.2046 0 0);
-  --sidebar-border: oklch(0.9219 0 0);
-  --sidebar-ring: oklch(0.709 0 0);
-  --font-sans: Geist Mono, monospace;
-  --font-serif: Geist Mono, monospace;
-  --font-mono: Geist Mono, monospace;
-  --radius: 0rem;
+  --background: #f8f8f7;
+  --foreground: #1d1d1b;
+  --card: #ffffff;
+  --card-foreground: #1d1d1b;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1b;
+  --primary: #2c2c2c;
+  --primary-foreground: #f8f8f7;
+  --secondary: #eceae4;
+  --secondary-foreground: #3d3d38;
+  --muted: #efede7;
+  --muted-foreground: #65655f;
+  --accent: #e7e4dd;
+  --accent-foreground: #1d1d1b;
+  --destructive: #c92f2e;
+  --destructive-foreground: #ffffff;
+  --border: #e7e4dd;
+  --input: #d3cfc5;
+  --ring: #a87808;
+  --chart-1: #ffd061;
+  --chart-2: #8d8d85;
+  --chart-3: #d3a473;
+  --chart-4: #5b5b55;
+  --chart-5: #e0a315;
+  --sidebar: #e1dfdb;
+  --sidebar-foreground: #1d1d1b;
+  --sidebar-primary: #1d1d1b;
+  --sidebar-primary-foreground: #f8f8f7;
+  --sidebar-accent: #e7e4dd;
+  --sidebar-accent-foreground: #1d1d1b;
+  --sidebar-border: #e7e4dd;
+  --sidebar-ring: #ffd061;
+  --radius: 0.375rem;
   --shadow-x: 0px;
   --shadow-y: 1px;
   --shadow-blur: 0px;
   --shadow-spread: 0px;
   --shadow-opacity: 0;
-  --shadow-color: hsl(0 0% 0%);
+  --shadow-color: #17171c;
   --shadow-2xs: 0px 1px 0px 0px hsl(0 0% 0% / 0);
   --shadow-xs: 0px 1px 0px 0px hsl(0 0% 0% / 0);
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
@@ -60,48 +58,45 @@
 }
 
 .dark {
-  --background: oklch(0.1448 0 0);
-  --foreground: oklch(0.9851 0 0);
-  --card: oklch(0.2134 0 0);
-  --card-foreground: oklch(0.9851 0 0);
-  --popover: oklch(0.2686 0 0);
-  --popover-foreground: oklch(0.9851 0 0);
-  --primary: oklch(0.5555 0 0);
-  --primary-foreground: oklch(0.9851 0 0);
-  --secondary: oklch(0.2686 0 0);
-  --secondary-foreground: oklch(0.9851 0 0);
-  --muted: oklch(0.2686 0 0);
-  --muted-foreground: oklch(0.709 0 0);
-  --accent: oklch(0.3715 0 0);
-  --accent-foreground: oklch(0.9851 0 0);
-  --destructive: oklch(0.7022 0.1892 22.2279);
-  --destructive-foreground: oklch(0.2686 0 0);
-  --border: oklch(0.3407 0 0);
-  --input: oklch(0.4386 0 0);
-  --ring: oklch(0.5555 0 0);
-  --chart-1: oklch(0.5555 0 0);
-  --chart-2: oklch(0.5555 0 0);
-  --chart-3: oklch(0.5555 0 0);
-  --chart-4: oklch(0.5555 0 0);
-  --chart-5: oklch(0.5555 0 0);
-  --sidebar: oklch(0.2046 0 0);
-  --sidebar-foreground: oklch(0.9851 0 0);
-  --sidebar-primary: oklch(0.9851 0 0);
-  --sidebar-primary-foreground: oklch(0.2046 0 0);
-  --sidebar-accent: oklch(0.2686 0 0);
-  --sidebar-accent-foreground: oklch(0.9851 0 0);
-  --sidebar-border: oklch(1 0 0);
-  --sidebar-ring: oklch(0.4386 0 0);
-  --font-sans: Geist Mono, monospace;
-  --font-serif: Geist Mono, monospace;
-  --font-mono: Geist Mono, monospace;
-  --radius: 0rem;
+  --background: #1a1a19;
+  --foreground: #eeeeec;
+  --card: #1b1b19;
+  --card-foreground: #eeeeec;
+  --popover: #222220;
+  --popover-foreground: #eeeeec;
+  --primary: #eeeeec;
+  --primary-foreground: #1a1a19;
+  --secondary: #272725;
+  --secondary-foreground: #eeeeec;
+  --muted: #272725;
+  --muted-foreground: #a3a39b;
+  --accent: #33332f;
+  --accent-foreground: #eeeeec;
+  --destructive: #f06a68;
+  --destructive-foreground: #1a1a19;
+  --border: #2e2e2b;
+  --input: #40403b;
+  --ring: #c4972a;
+  --chart-1: #c4972a;
+  --chart-2: #8d8d85;
+  --chart-3: #d3a473;
+  --chart-4: #bbbbb5;
+  --chart-5: #deb54b;
+  --sidebar: #1a1a19;
+  --sidebar-foreground: #eeeeec;
+  --sidebar-primary: #eeeeec;
+  --sidebar-primary-foreground: #1a1a19;
+  --sidebar-accent: #272725;
+  --sidebar-accent-foreground: #eeeeec;
+  --sidebar-border: #2e2e2b;
+  --sidebar-ring: #c4972a;
+  --radius: 0.375rem;
   --shadow-x: 0px;
   --shadow-y: 1px;
   --shadow-blur: 0px;
   --shadow-spread: 0px;
   --shadow-opacity: 0;
-  --shadow-color: hsl(0 0% 0%);
+  --shadow-color: #14181f;
   --shadow-2xs: 0px 1px 0px 0px hsl(0 0% 0% / 0);
   --shadow-xs: 0px 1px 0px 0px hsl(0 0% 0% / 0);
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
@@ -146,9 +141,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
+  --font-sans: var(--font-jetbrains-mono), ui-monospace, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -165,11 +158,27 @@
   --shadow-2xl: var(--shadow-2xl);
 }
 
+/* Surface behind images. Each theme's grey is picked so black and white artwork both show up. */
+[data-backdrop="grey"] {
+  --backdrop: oklch(0.8 0 0);
+}
+.dark [data-backdrop="grey"] {
+  --backdrop: oklch(0.4 0 0);
+}
+[data-backdrop="light"] {
+  --backdrop: oklch(0.97 0 0);
+}
+[data-backdrop="dark"] {
+  --backdrop: oklch(0.22 0 0);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    /* Ligatures would change how file names like `a--b.png` look. */
+    font-variant-ligatures: none;
   }
 }

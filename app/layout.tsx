@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { Geist_Mono } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layouts/app-header";
 import { AppProviders } from "@/providers/app-providers";
@@ -16,19 +16,9 @@ export const metadata: Metadata = {
   applicationName: siteConfig.name,
 };
 
-const fontSans = Geist_Mono({
+const fontSans = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-const fontSerif = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-serif",
-});
-
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains-mono",
 });
 
 export default function RootLayout({
@@ -37,14 +27,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`min-h-dvh bg-background text-foreground ${fontSans.variable} ${fontSerif.variable} ${fontMono.variable} antialiased`}
-      >
+    <html lang="en" className={fontSans.variable} suppressHydrationWarning>
+      <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <AppProviders>
-          <div className="flex min-h-dvh flex-col items-center">
+          <div className="flex min-h-dvh flex-col">
             <Header />
-            <main className="flex flex-1 overflow-auto w-full">{children}</main>
+            <main className="flex w-full flex-1 flex-col">{children}</main>
             <AppFooter />
           </div>
         </AppProviders>

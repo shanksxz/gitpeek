@@ -1,61 +1,41 @@
+import { ArrowUpRight, GitBranch } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
 interface GalleryHeaderProps {
   repo: ParsedGithubUrl;
-  resolvedBranch: string | undefined;
-  isInitialLoad: boolean;
-  isRefreshing: boolean;
-  imageCount: number;
-  treeObjectCount: number;
+  branch: string | undefined;
+  status: string;
 }
 
-export function GalleryHeader({
-  repo,
-  resolvedBranch,
-  isInitialLoad,
-  isRefreshing,
-  imageCount,
-  treeObjectCount,
-}: GalleryHeaderProps) {
-  const branchLabel =
-    resolvedBranch ?? (isInitialLoad ? "Loading branch…" : (repo.branch ?? "Unknown"));
-
+export function GalleryHeader({ repo, branch, status }: GalleryHeaderProps) {
   return (
-    <header className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-          <span className="text-muted-foreground">{repo.owner}</span>
-          <span className="text-muted-foreground">/</span>
-          <span>{repo.repo}</span>
+    <header className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere md:text-3xl">
+          <span className="font-normal text-muted-foreground">{repo.owner}/</span>
+          {repo.repo}
         </h1>
-        <span className="rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-300">
-          {branchLabel}
-        </span>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <p role="status" className="tabular-nums">
+            {status}
+          </p>
+          {branch ? (
+            <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
+              <GitBranch className="size-4 shrink-0" aria-hidden="true" />
+              <span className="sr-only">Branch</span>
+              {branch}
+            </span>
+          ) : null}
+        </div>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {isInitialLoad
-          ? "Scanning the repository tree…"
-          : "Every image file we found in this repo."}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {isInitialLoad ? (
-          "…"
-        ) : (
-          <>
-            <span className="font-medium text-foreground">{imageCount}</span> images
-            <span className="mx-2 text-border">·</span>
-            <span>{treeObjectCount}</span> tree objects
-            {isRefreshing ? (
-              <>
-                <span className="mx-2 text-border">·</span>
-                Refreshing…
-              </>
-            ) : null}
-            <span className="mx-2 text-border">·</span>
-            GitHub API
-          </>
-        )}
-      </p>
+      <Button asChild variant="outline" className="text-sm">
+        <a href={repo.sourceUrl} target="_blank" rel="noopener noreferrer">
+          <span className="sr-only sm:not-sr-only">View on GitHub</span>
+          <ArrowUpRight aria-hidden="true" />
+        </a>
+      </Button>
     </header>
   );
 }

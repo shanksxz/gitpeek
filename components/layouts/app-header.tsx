@@ -9,9 +9,12 @@ export function Header() {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <header className="w-full border-b border-border/60 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="text-lg font-semibold hover:opacity-80 transition-opacity">
+    <header className="w-full border-b border-border">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-6">
+        <Link
+          href="/"
+          className="text-base font-semibold tracking-tight transition-opacity hover:opacity-70"
+        >
           <span className="sr-only">Home</span>
           gitpeek
         </Link>

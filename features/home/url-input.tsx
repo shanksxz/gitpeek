@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { z } from "zod";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { parseGithubRepoUrl } from "@/features/github/lib/parse-repo-url";
@@ -12,9 +11,10 @@ import { useRouter } from "next/navigation";
 const urlSchema = z.object({
   url: z
     .string()
-    .min(1, "Please enter a GitHub repository URL")
+    .min(1, "Enter a GitHub repo to open")
     .refine((val) => parseGithubRepoUrl(val) !== null, {
-      message: "Use owner/repo, https://github.com/owner/repo, or owner/repo@branch.",
+      message:
+        "That doesn’t look like a GitHub repo. Try owner/repo, owner/repo@branch or a github.com link.",
     }),
 });
 
@@ -61,28 +61,31 @@ export function UrlInput() {
 
           return (
             <>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   ref={inputRef}
                   name={field.name}
                   value={field.state.value}
                   onChange={(event) => field.handleChange(event.target.value)}
                   onBlur={field.handleBlur}
-                  placeholder="owner/repo or https://github.com/owner/repo"
+                  placeholder="owner/repo or a GitHub URL"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   aria-invalid={Boolean(error)}
-                  aria-label="github repository url"
-                  className="h-11 flex-1 rounded-lg bg-muted/60 px-3 text-sm dark:bg-muted/40"
+                  aria-describedby={error ? "url-error" : undefined}
+                  aria-label="GitHub repo"
+                  className="h-12 px-4 sm:flex-1 text-base md:text-base"
                 />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  className="h-11 shrink-0 rounded-lg px-5 text-sm font-medium"
-                >
-                  extract
-                  <ArrowRight className="size-4" data-icon="inline-end" />
+                <Button type="submit" className="h-12 px-6 text-base">
+                  Open gallery
                 </Button>
               </div>
-              {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+              {error ? (
+                <p id="url-error" className="mt-2 text-sm text-destructive">
+                  {error}
+                </p>
+              ) : null}
             </>
           );
         }}
