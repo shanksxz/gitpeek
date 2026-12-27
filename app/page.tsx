@@ -4,7 +4,7 @@ import { UrlInput } from "@/features/home/url-input";
 export default function Home() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-14 md:px-6 md:py-24">
-      <h1 className="text-4xl font-semibold tracking-tight text-balance md:text-6xl">
+      <h1 className="text-4xl font-semibold tracking-tight text-balance md:text-5xl">
         See every image in any repo
       </h1>
       <p className="mt-4 max-w-xl text-pretty text-muted-foreground md:text-lg">

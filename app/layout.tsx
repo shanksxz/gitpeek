@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { Geist } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layouts/app-header";
 import { AppProviders } from "@/providers/app-providers";
@@ -16,9 +16,9 @@ export const metadata: Metadata = {
   applicationName: siteConfig.name,
 };
 
-const fontSans = Geist({
+const fontSans = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-geist-sans",
+  variable: "--font-jetbrains-mono",
 });
 
 export default function RootLayout({
