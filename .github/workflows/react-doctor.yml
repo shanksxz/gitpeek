@@ -34,14 +34,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Installs dependencies so the action runs the react-doctor version locked in pnpm-lock.yaml.
-      - uses: pnpm/setup@v3
-        with:
-          version: 12
-          runtime: node@24
-          cache: true
-          require-lockfile: true
-
       - uses: millionco/react-doctor@v2
         # Advisory by default: React Doctor reports findings on every PR — a
         # sticky summary comment, inline review comments, and a commit status
