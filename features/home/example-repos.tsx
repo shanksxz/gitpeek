@@ -62,7 +62,7 @@ export function ExampleRepos() {
                 </span>
               ))}
             </span>
-            <span className="mt-3 block font-mono text-sm group-hover:underline group-hover:underline-offset-4">
+            <span className="mt-3 block text-sm group-hover:underline group-hover:underline-offset-4">
               {owner}/{repo}
             </span>
             <span className="block text-sm text-muted-foreground">{label}</span>

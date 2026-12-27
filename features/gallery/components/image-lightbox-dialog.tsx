@@ -54,7 +54,7 @@ export function ImageLightboxDialog({
       >
         <div className="flex items-center justify-between gap-4 px-4 py-3 md:px-6">
           <div className="min-w-0">
-            <DialogTitle className="truncate font-mono text-sm leading-5 font-medium">
+            <DialogTitle className="truncate text-sm leading-5 font-medium">
               {image.name}
             </DialogTitle>
             <DialogDescription className="truncate">

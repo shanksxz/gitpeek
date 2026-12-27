@@ -75,7 +75,7 @@ export function UrlInput() {
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? "url-error" : undefined}
                   aria-label="GitHub repo"
-                  className="h-12 px-4 sm:flex-1 font-mono text-base md:text-base"
+                  className="h-12 px-4 sm:flex-1 text-base md:text-base"
                 />
                 <Button type="submit" className="h-12 px-6 text-base">
                   Open gallery

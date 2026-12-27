@@ -22,7 +22,7 @@ export function GalleryHeader({ repo, branch, status }: GalleryHeaderProps) {
             {status}
           </p>
           {branch ? (
-            <span className="flex min-w-0 items-center gap-1.5 font-mono wrap-anywhere">
+            <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
               <GitBranch className="size-4 shrink-0" aria-hidden="true" />
               <span className="sr-only">Branch</span>
               {branch}
