@@ -1,109 +1,103 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import type { RepoImage } from "@/features/gallery/types";
-import { ImageCard, SkeletonCard } from "./image-card";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
-const GRID_COL_GAP_PX = 16;
-const GRID_ROW_GAP_PX = 24;
-const TARGET_MIN_TILE_PX = 220;
+import type { RepoImage } from "@/features/gallery/types";
+
+import { ImageCard } from "./image-card";
+
+const COL_GAP_PX = 16;
+const ROW_GAP_PX = 24;
+const MIN_TILE_PX = 190;
+/** Caption under each tile: 8px margin plus two 16px lines. */
+const CAPTION_PX = 40;
 const OVERSCAN = 3;
 
-function columnCountForWidth(containerWidthPx: number): number {
-  if (containerWidthPx < 640) return 2;
-  return Math.max(
-    2,
-    Math.floor((containerWidthPx + GRID_COL_GAP_PX) / (TARGET_MIN_TILE_PX + GRID_COL_GAP_PX)),
-  );
+function columnCountForWidth(width: number): number {
+  return Math.max(2, Math.floor((width + COL_GAP_PX) / (MIN_TILE_PX + COL_GAP_PX)));
 }
 
 interface VirtualGridProps {
   images: RepoImage[];
-  isLoading: boolean;
-  onOpen: (index: number) => void;
+  onOpen: (imageId: string) => void;
 }
 
-export function VirtualGrid({ images, isLoading, onOpen }: VirtualGridProps) {
-  const parentRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+export function VirtualGrid({ images, onOpen }: VirtualGridProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [{ width, top }, setLayout] = useState({ width: 0, top: 0 });
 
   const columnCount = columnCountForWidth(width);
+  const tilePx = (width - (columnCount - 1) * COL_GAP_PX) / columnCount;
+  const rowPx = tilePx + CAPTION_PX + ROW_GAP_PX;
 
-  const rowCount = columnCount > 0 ? Math.ceil(images.length / columnCount) : 0;
-
-  const tileWidth =
-    width > 0 ? (width - (columnCount - 1) * GRID_COL_GAP_PX) / columnCount : TARGET_MIN_TILE_PX;
-  const estimatedRowHeightPx = tileWidth + GRID_ROW_GAP_PX;
-
-  const skeletonRowCount =
-    width > 0 && estimatedRowHeightPx > 0
-      ? Math.ceil((parentRef.current?.clientHeight ?? 600) / estimatedRowHeightPx) + 1
-      : 4;
-
-  // sync before first paint to avoid flash of wrong column count
-  useLayoutEffect(() => {
-    if (parentRef.current) {
-      setWidth(parentRef.current.clientWidth);
-    }
-  }, []);
-
-  const rowVirtualizer = useVirtualizer({
-    count: isLoading ? skeletonRowCount : rowCount,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => estimatedRowHeightPx,
+  // The page itself scrolls, so rows are positioned relative to the window.
+  const virtualizer = useWindowVirtualizer({
+    count: width > 0 ? Math.ceil(images.length / columnCount) : 0,
+    estimateSize: () => rowPx,
     overscan: OVERSCAN,
+    scrollMargin: top,
   });
 
-  useEffect(() => {
-    const element = parentRef.current;
+  useLayoutEffect(() => {
+    const element = gridRef.current;
     if (!element) return;
 
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth(entry.contentRect.width);
-      // flush stale row measurements after resize
-      rowVirtualizer.measure();
-    });
+    const updateLayout = () => {
+      const rect = element.getBoundingClientRect();
+      const next = { width: rect.width, top: Math.round(rect.top + window.scrollY) };
+      setLayout((prev) => (prev.width === next.width && prev.top === next.top ? prev : next));
+    };
 
+    updateLayout();
+    const observer = new ResizeObserver(updateLayout);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [rowVirtualizer]);
+  }, []);
 
-  const handleOpen = useCallback((index: number) => onOpen(index), [onOpen]);
+  // Row heights follow the tile width, so drop the cached ones when it changes.
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [rowPx, virtualizer]);
 
   return (
-    <div ref={parentRef} className="flex-1 min-h-0 overflow-auto rounded-xl bg-muted/20 p-2 md:p-3">
-      <div className="relative" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
-        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-          const startIndex = virtualRow.index * columnCount;
+    <div ref={gridRef} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+      {virtualizer.getVirtualItems().map((row) => {
+        const start = row.index * columnCount;
 
-          return (
-            <div
-              key={virtualRow.key}
-              data-index={virtualRow.index}
-              ref={rowVirtualizer.measureElement}
-              className="absolute top-0 left-0 grid w-full content-start gap-x-4"
-              style={{
-                transform: `translateY(${virtualRow.start}px)`,
-                gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-                paddingBottom: GRID_ROW_GAP_PX,
-              }}
-            >
-              {isLoading
-                ? Array.from({ length: columnCount }).map((_, i) => <SkeletonCard key={i} />)
-                : images
-                    .slice(startIndex, startIndex + columnCount)
-                    .map((image, i) => (
-                      <ImageCard
-                        key={image.id}
-                        image={image}
-                        onOpen={() => handleOpen(startIndex + i)}
-                      />
-                    ))}
-            </div>
-          );
-        })}
-      </div>
+        return (
+          <div
+            key={row.key}
+            className="absolute top-0 left-0 grid w-full"
+            style={{
+              columnGap: COL_GAP_PX,
+              gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+              transform: `translateY(${row.start - virtualizer.options.scrollMargin}px)`,
+            }}
+          >
+            {images.slice(start, start + columnCount).map((image) => (
+              <ImageCard key={image.id} image={image} onOpen={() => onOpen(image.id)} />
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function GridSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]"
+    >
+      {Array.from({ length: 18 }, (_, index) => (
+        <div key={index} className="motion-safe:animate-pulse">
+          <div className="aspect-square rounded-md bg-muted" />
+          <div className="mt-2 h-3 w-3/4 rounded-sm bg-muted" />
+          <div className="mt-2 h-3 w-1/3 rounded-sm bg-muted" />
+        </div>
+      ))}
     </div>
   );
 }

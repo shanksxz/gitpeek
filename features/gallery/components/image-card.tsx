@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Image from "next/image";
 
-import { cn } from "@/lib/utils";
+import { imageFitClass } from "@/features/gallery/lib/image-fit";
+import { formatBytes } from "@/features/gallery/lib/image-utils";
 import type { RepoImage } from "@/features/gallery/types";
+import { cn } from "@/lib/utils";
 
 interface ImageCardProps {
   image: RepoImage;
@@ -18,43 +20,33 @@ export function ImageCard({ image, onOpen }: ImageCardProps) {
     <button
       type="button"
       onClick={onOpen}
-      className="group relative aspect-square cursor-pointer overflow-hidden rounded-lg border border-border bg-muted transition-colors hover:border-accent"
+      title={image.path}
+      className="group block w-full min-w-0 cursor-pointer text-left outline-none"
     >
-      {!imageError ? (
-        <Image
-          src={image.rawUrl}
-          alt={image.name}
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-muted p-4 text-center text-xs text-muted-foreground">
-          <span>Unable to load</span>
-        </div>
-      )}
-
-      <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/50">
-        <div className="w-full max-w-[90%] px-2 text-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          <p className="break-all text-xs font-medium text-white">{image.name}</p>
-        </div>
-      </div>
-
-      <div className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs font-medium text-white">
-        {image.extension.toUpperCase()}
-      </div>
+      <span className="relative block aspect-square overflow-hidden rounded-md bg-(--backdrop) outline-2 outline-offset-2 outline-transparent transition-[outline-color] group-hover:outline-border group-focus-visible:outline-ring">
+        {imageError ? (
+          <span className="flex h-full items-center justify-center bg-muted p-4 text-center text-sm text-muted-foreground">
+            Couldn’t load
+          </span>
+        ) : (
+          <span className="absolute inset-[8%]">
+            <Image
+              src={image.rawUrl}
+              alt={image.name}
+              fill
+              sizes="(max-width: 640px) 50vw, 240px"
+              className={cn(imageFitClass(image.extension))}
+              onError={() => setImageError(true)}
+            />
+          </span>
+        )}
+      </span>
+      <span className="mt-2 block truncate font-mono text-xs leading-4 text-foreground">
+        {image.name}
+      </span>
+      <span className="block truncate text-xs leading-4 text-muted-foreground">
+        {image.extension.toUpperCase()}, {formatBytes(image.size)}
+      </span>
     </button>
-  );
-}
-
-export function SkeletonCard({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        "aspect-square animate-pulse rounded-lg bg-muted/80 dark:bg-muted/50",
-        className,
-      )}
-    />
   );
 }

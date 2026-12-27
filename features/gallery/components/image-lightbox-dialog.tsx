@@ -1,10 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import axios from "axios";
+import { ChevronLeft, ChevronRight, Download, Loader2, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -12,54 +12,146 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { imageFitClass } from "@/features/gallery/lib/image-fit";
 import { formatBytes } from "@/features/gallery/lib/image-utils";
-import type { RepoImage } from "@/features/gallery/types";
+import type { Backdrop, RepoImage } from "@/features/gallery/types";
+
+import { BackdropToggle } from "./backdrop-toggle";
 
 interface LightboxProps {
-  image: RepoImage | null;
-  images: RepoImage[];
+  image: RepoImage;
+  position: number;
+  total: number;
+  backdrop: Backdrop;
+  onBackdropChange: (backdrop: Backdrop) => void;
   onClose: () => void;
-  onPrevious: () => void;
-  onNext: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
-enum ImageState {
-  loading = "loading",
-  downloading = "downloading",
-  ready = "ready",
-  error = "error",
-}
+export function ImageLightboxDialog({
+  image,
+  position,
+  total,
+  backdrop,
+  onBackdropChange,
+  onClose,
+  onPrevious,
+  onNext,
+}: LightboxProps) {
+  useHotkeys([
+    { hotkey: "ArrowLeft", callback: () => onPrevious?.() },
+    { hotkey: "ArrowRight", callback: () => onNext?.() },
+  ]);
 
-export function ImageLightboxDialog({ image, images, onClose, onPrevious, onNext }: LightboxProps) {
-  const [imageState, setImageState] = useState(ImageState.ready);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        className="inset-0 top-0 left-0 flex h-dvh w-full translate-x-0 translate-y-0 flex-col gap-0 border-0 sm:rounded-none"
+      >
+        <div className="flex items-center justify-between gap-4 px-4 py-3 md:px-6">
+          <div className="min-w-0">
+            <DialogTitle className="truncate font-mono text-sm leading-5 font-medium">
+              {image.name}
+            </DialogTitle>
+            <DialogDescription className="truncate">
+              {image.folder === "/" ? "Repo root" : image.folder}
+            </DialogDescription>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <DownloadButton image={image} />
+            <DialogClose asChild>
+              <Button variant="ghost" size="icon-lg" aria-label="Close">
+                <X aria-hidden="true" />
+              </Button>
+            </DialogClose>
+          </div>
+        </div>
 
-  useHotkeys(
-    [
-      { hotkey: "ArrowLeft", callback: () => onPrevious() },
-      { hotkey: "ArrowRight", callback: () => onNext() },
-    ],
-    { enabled: image !== null },
+        <LightboxStage key={image.id} image={image} backdrop={backdrop} />
+
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 md:px-6">
+          <p className="text-sm text-muted-foreground">
+            {image.extension.toUpperCase()}, {formatBytes(image.size)}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon-lg"
+              onClick={onPrevious}
+              disabled={!onPrevious}
+              aria-label="Previous image"
+            >
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <span className="min-w-16 text-center text-sm tabular-nums">
+              {position.toLocaleString("en")} / {total.toLocaleString("en")}
+            </span>
+            <Button
+              variant="outline"
+              size="icon-lg"
+              onClick={onNext}
+              disabled={!onNext}
+              aria-label="Next image"
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+          <BackdropToggle
+            value={backdrop}
+            onChange={onBackdropChange}
+            className="justify-self-end"
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
+}
 
-  useEffect(() => {
-    setImageState(ImageState.loading);
-  }, [image?.id]);
+function LightboxStage({ image, backdrop }: { image: RepoImage; backdrop: Backdrop }) {
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
-  if (!image) return null;
+  return (
+    <div data-backdrop={backdrop} className="relative min-h-0 flex-1 bg-(--backdrop)">
+      {status === "error" ? (
+        <p className="flex h-full items-center justify-center bg-muted text-muted-foreground">
+          This image couldn’t be loaded
+        </p>
+      ) : (
+        <div className="absolute inset-4 md:inset-10">
+          <Image
+            src={image.rawUrl}
+            alt={image.name}
+            fill
+            sizes="100vw"
+            loading="eager"
+            className={imageFitClass(image.extension)}
+            onLoad={() => setStatus("ready")}
+            onError={() => setStatus("error")}
+          />
+        </div>
+      )}
+      {status === "loading" ? (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="rounded-full bg-background p-3">
+            <Loader2 className="size-5 animate-spin" aria-label="Loading image" />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
-  const currentIndex = images.findIndex((img) => img.id === image.id);
-  const hasNext = currentIndex >= 0 && currentIndex < images.length - 1;
-  const hasPrevious = currentIndex > 0;
+function DownloadButton({ image }: { image: RepoImage }) {
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownload = async () => {
-    setImageState(ImageState.downloading);
+    setIsDownloading(true);
     try {
-      const { data: blob } = await axios.get<Blob>(image.rawUrl, {
-        responseType: "blob",
-      });
+      const { data: blob } = await axios.get<Blob>(image.rawUrl, { responseType: "blob" });
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
@@ -72,108 +164,23 @@ export function ImageLightboxDialog({ image, images, onClose, onPrevious, onNext
     } catch {
       window.open(image.rawUrl, "_blank", "noopener,noreferrer");
     } finally {
-      setImageState(ImageState.ready);
+      setIsDownloading(false);
     }
   };
 
   return (
-    <Dialog open={image !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        className="flex max-h-[92dvh] w-[min(96vw,72rem)] flex-col overflow-hidden border-border bg-card p-0 sm:max-w-[72rem]"
-      >
-        <DialogHeader className="sr-only">
-          <DialogTitle>{image.name}</DialogTitle>
-          <DialogDescription>
-            Previewing image {currentIndex + 1} of {images.length}.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="relative min-h-[min(55vh,560px)] w-full flex-1 bg-black/20 md:min-h-[min(60vh,640px)]">
-          {imageState !== ImageState.error ? (
-            <>
-              <Image
-                src={image.rawUrl}
-                alt={image.name}
-                fill
-                sizes="(max-width: 896px) 100vw, 896px"
-                className="object-contain"
-                priority
-                onLoad={() => setImageState(ImageState.ready)}
-                onError={() => setImageState(ImageState.error)}
-              />
-            </>
-          ) : imageState === ImageState.error ? (
-            <div className="flex h-full min-h-[12rem] items-center justify-center text-muted-foreground">
-              <span>Unable to load image</span>
-            </div>
-          ) : null}
-
-          {imageState === ImageState.loading ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-              <div className="rounded-full bg-background/90 p-3 text-foreground shadow-sm">
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col gap-4 border-t border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={onPrevious}
-              disabled={!hasPrevious}
-              aria-label="Previous image"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {currentIndex + 1} / {images.length}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={onNext}
-              disabled={!hasNext}
-              aria-label="Next image"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-
-          <div className="min-w-0 flex-1 text-left sm:text-center">
-            <h3 className="truncate text-sm font-semibold text-foreground">{image.name}</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {formatBytes(image.size)} • {image.extension.toUpperCase()}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => void handleDownload()}
-              disabled={imageState === ImageState.downloading}
-              aria-busy={imageState === ImageState.downloading}
-              className="gap-2"
-            >
-              {imageState === ImageState.downloading ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Download className="h-4 w-4" aria-hidden />
-              )}
-              {imageState === ImageState.downloading ? "Saving..." : "Download"}
-            </Button>
-            <DialogClose asChild>
-              <Button variant="outline" size="sm">
-                Close
-              </Button>
-            </DialogClose>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Button
+      className="h-9 px-3 text-sm"
+      onClick={() => void handleDownload()}
+      disabled={isDownloading}
+      aria-busy={isDownloading}
+    >
+      {isDownloading ? (
+        <Loader2 className="animate-spin" aria-hidden="true" />
+      ) : (
+        <Download aria-hidden="true" />
+      )}
+      {isDownloading ? "Saving…" : "Download"}
+    </Button>
   );
 }

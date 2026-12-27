@@ -1,43 +1,43 @@
 "use client";
 
+import type { Backdrop, RepoImage } from "@/features/gallery/types";
+
 import { ImageLightboxDialog } from "./image-lightbox-dialog";
-import type { RepoImage } from "@/features/gallery/types";
 
 interface GalleryLightboxProps {
   images: RepoImage[];
   activeImageId: string | null;
-  open: boolean;
+  backdrop: Backdrop;
+  onBackdropChange: (backdrop: Backdrop) => void;
   onClose: () => void;
-  onNavigate: (imageId: string | null) => void;
+  onNavigate: (imageId: string) => void;
 }
 
 export function GalleryLightbox({
   images,
   activeImageId,
-  open,
+  backdrop,
+  onBackdropChange,
   onClose,
   onNavigate,
 }: GalleryLightboxProps) {
-  const activeIndex = activeImageId
-    ? images.findIndex((candidate) => candidate.id === activeImageId)
-    : -1;
-  const image = open && activeIndex >= 0 ? (images[activeIndex] ?? null) : null;
+  const index = activeImageId ? images.findIndex((image) => image.id === activeImageId) : -1;
+  const image = images[index];
+  if (!image) return null;
+
+  const previous = images[index - 1];
+  const next = images[index + 1];
 
   return (
     <ImageLightboxDialog
       image={image}
-      images={images}
+      position={index + 1}
+      total={images.length}
+      backdrop={backdrop}
+      onBackdropChange={onBackdropChange}
       onClose={onClose}
-      onNext={() => {
-        if (activeIndex >= 0 && activeIndex < images.length - 1) {
-          onNavigate(images[activeIndex + 1]?.id ?? null);
-        }
-      }}
-      onPrevious={() => {
-        if (activeIndex > 0) {
-          onNavigate(images[activeIndex - 1]?.id ?? null);
-        }
-      }}
+      onPrevious={previous ? () => onNavigate(previous.id) : undefined}
+      onNext={next ? () => onNavigate(next.id) : undefined}
     />
   );
 }

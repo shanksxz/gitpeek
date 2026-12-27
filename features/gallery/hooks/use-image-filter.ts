@@ -1,6 +1,12 @@
 import { useMemo } from "react";
 
-import type { ImageFilterState, ImageTypeFilter, RepoImage } from "@/features/gallery/types";
+import { imageTypeFilters } from "@/features/gallery/lib/filter-parsers";
+import type {
+  FormatCount,
+  ImageFilterState,
+  ImageTypeFilter,
+  RepoImage,
+} from "@/features/gallery/types";
 
 function extensionMatchesFilter(filter: ImageTypeFilter, extension: string): boolean {
   if (filter === "all") return true;
@@ -29,18 +35,34 @@ function sortImages(images: RepoImage[], sort: ImageFilterState["sort"]): RepoIm
   return next;
 }
 
-export function useImageFilter(images: RepoImage[], filters: ImageFilterState) {
+/** Formats that exist in the repo. JPEG is counted under JPG, which already matches both. */
+function countFormats(images: RepoImage[]): FormatCount[] {
+  const counts = new Map<string, number>();
+  for (const { extension } of images) {
+    const format = extension === "jpeg" ? "jpg" : extension;
+    counts.set(format, (counts.get(format) ?? 0) + 1);
+  }
+  return imageTypeFilters.flatMap((type) => {
+    const count = counts.get(type);
+    return count ? [{ type, count }] : [];
+  });
+}
+
+export function useImageFilter(images: RepoImage[], filters: Omit<ImageFilterState, "backdrop">) {
   const { folder, search, sort, type } = filters;
 
-  return useMemo(() => {
-    const folderSet = new Set<string>();
+  const formats = useMemo(() => countFormats(images), [images]);
+  const folders = useMemo(
+    () => Array.from(new Set(images.map((image) => image.folder))).sort(),
+    [images],
+  );
+
+  const filteredImages = useMemo(() => {
     const q = search.trim().toLowerCase();
 
     let filtered: RepoImage[] = [];
 
     for (const img of images) {
-      folderSet.add(img.folder);
-
       if (type !== "all" && !extensionMatchesFilter(type, img.extension)) continue;
       if (folder !== "all" && img.folder !== folder) continue;
       if (q && !img.name.toLowerCase().includes(q) && !img.path.toLowerCase().includes(q)) continue;
@@ -48,9 +70,8 @@ export function useImageFilter(images: RepoImage[], filters: ImageFilterState) {
       filtered.push(img);
     }
 
-    const filteredImages = sortImages(filtered, sort);
-    const folders = Array.from(folderSet).sort();
-
-    return { filteredImages, folders };
+    return sortImages(filtered, sort);
   }, [folder, images, search, sort, type]);
+
+  return { filteredImages, folders, formats };
 }
