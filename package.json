@@ -12,7 +12,7 @@
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "doctor": "npx react-doctor@latest"
+    "react:doctor": "react-doctor"
   },
   "dependencies": {
     "@tanstack/react-form": "^1.33.6",
@@ -44,6 +44,7 @@
     "lefthook": "^2.3.2",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "react-doctor": "^0.9.23",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
