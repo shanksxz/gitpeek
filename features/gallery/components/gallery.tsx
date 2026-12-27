@@ -7,11 +7,14 @@ import { useDebouncedQuerySearch } from "@/features/gallery/hooks/use-debounced-
 import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
 import { useRepoTree } from "@/features/gallery/hooks/use-repo-tree";
 import { filterParsers } from "@/features/gallery/lib/filter-parsers";
+import { hasFolderChoice } from "@/features/gallery/lib/folder-tree";
+import type { RepoImage } from "@/features/gallery/types";
 import { rememberRepo } from "@/features/github/lib/recent-repos";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
 import { FilterBar } from "./filter-bar";
 import { EmptyState, RepoErrorState, TruncatedNotice } from "./gallery-feedback";
+import { FolderSidebar } from "./folder-sidebar";
 import { GalleryHeader } from "./gallery-header";
 import { GalleryLightbox } from "./gallery-lightbox";
 import { GridSkeleton, VirtualGrid } from "./virtual-grid";
@@ -42,10 +45,12 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
     search: filters.search,
     onSearchCommit: (search) => updateFilters({ search }),
   });
-  const { filteredImages, folders, formats } = useImageFilter(images, {
+  const { filteredImages, folderCount, folderTree, formats } = useImageFilter(images, {
     ...filters,
     search: deferredSearch,
   });
+
+  const folders = hasFolderChoice(folderTree) ? folderTree : null;
 
   // Drop the selection once its image leaves the list. Clearing it (rather than just hiding the
   // lightbox) keeps it from reopening by itself if the image comes back.
@@ -58,20 +63,12 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
 
   const clearFilters = () => {
     setSearchInput("");
-    updateFilters({ type: "all", folder: "all", search: "" });
+    updateFilters({ type: "all", folder: "all", subfolders: true, search: "" });
   };
 
   const describeStatus = () => {
     if (isPending) return "Scanning repo…";
     return data ? describeCount(filteredImages.length, images.length) : "";
-  };
-
-  const renderResults = () => {
-    if (isPending) return <GridSkeleton />;
-    if (filteredImages.length === 0) {
-      return <EmptyState hasFilters={hasFilters} onClearFilters={clearFilters} />;
-    }
-    return <VirtualGrid images={filteredImages} onOpen={setActiveImageId} />;
   };
 
   return (
@@ -84,20 +81,36 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
       {error && !data ? (
         <RepoErrorState error={error} />
       ) : (
-        <>
-          <FilterBar
-            disabled={isPending}
+        <div className="flex gap-8">
+          <FolderSidebar
+            isPending={isPending}
+            tree={folders}
             filters={filters}
-            searchValue={searchInput}
-            onSearchChange={setSearchInput}
             setFilters={updateFilters}
-            folders={folders}
-            formats={formats}
-            totalCount={images.length}
           />
-          {data?.truncated ? <TruncatedNotice /> : null}
-          <div className="pt-2">{renderResults()}</div>
-        </>
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <FilterBar
+              disabled={isPending}
+              filters={filters}
+              searchValue={searchInput}
+              onSearchChange={setSearchInput}
+              setFilters={updateFilters}
+              folderTree={folders}
+              formats={formats}
+              totalCount={folderCount}
+            />
+            {data?.truncated ? <TruncatedNotice /> : null}
+            <div className="pt-2">
+              <GalleryResults
+                isPending={isPending}
+                images={filteredImages}
+                hasFilters={hasFilters}
+                onClearFilters={clearFilters}
+                onOpen={setActiveImageId}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       <GalleryLightbox
@@ -110,4 +123,26 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
       />
     </div>
   );
+}
+
+interface GalleryResultsProps {
+  isPending: boolean;
+  images: RepoImage[];
+  hasFilters: boolean;
+  onClearFilters: () => void;
+  onOpen: (imageId: string) => void;
+}
+
+function GalleryResults({
+  isPending,
+  images,
+  hasFilters,
+  onClearFilters,
+  onOpen,
+}: GalleryResultsProps) {
+  if (isPending) return <GridSkeleton />;
+  if (images.length === 0) {
+    return <EmptyState hasFilters={hasFilters} onClearFilters={onClearFilters} />;
+  }
+  return <VirtualGrid images={images} onOpen={onOpen} />;
 }

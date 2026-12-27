@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
+import { remToPx } from "@/features/gallery/lib/rem-to-px";
 import type { RepoImage } from "@/features/gallery/types";
 
 import { ImageCard } from "./image-card";
@@ -10,8 +11,8 @@ import { ImageCard } from "./image-card";
 const COL_GAP_PX = 16;
 const ROW_GAP_PX = 24;
 const MIN_TILE_PX = 190;
-/** Caption under each tile: 8px margin plus two 16px lines. */
-const CAPTION_PX = 40;
+/** Caption under each tile: a 0.5rem margin plus two 1rem lines. */
+const CAPTION_REM = 2.5;
 const OVERSCAN = 3;
 
 function columnCountForWidth(width: number): number {
@@ -25,11 +26,12 @@ interface VirtualGridProps {
 
 export function VirtualGrid({ images, onOpen }: VirtualGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
+  const [captionPx] = useState(() => remToPx(CAPTION_REM));
   const [{ width, top }, setLayout] = useState({ width: 0, top: 0 });
 
   const columnCount = columnCountForWidth(width);
   const tilePx = (width - (columnCount - 1) * COL_GAP_PX) / columnCount;
-  const rowPx = tilePx + CAPTION_PX + ROW_GAP_PX;
+  const rowPx = tilePx + captionPx + ROW_GAP_PX;
 
   // The page itself scrolls, so rows are positioned relative to the window.
   const virtualizer = useWindowVirtualizer({

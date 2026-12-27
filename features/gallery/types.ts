@@ -29,6 +29,8 @@ export interface FormatCount {
 export interface ImageFilterState {
   type: ImageTypeFilter;
   folder: string;
+  /** Whether a chosen folder also shows images from the folders inside it. */
+  subfolders: boolean;
   search: string;
   sort: ImageSort;
   backdrop: Backdrop;

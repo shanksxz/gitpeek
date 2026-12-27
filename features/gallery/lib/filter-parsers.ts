@@ -1,4 +1,4 @@
-import { parseAsString, parseAsStringLiteral } from "nuqs";
+import { parseAsBoolean, parseAsString, parseAsStringLiteral } from "nuqs";
 
 export const imageTypeFilters = [
   "all",
@@ -20,6 +20,7 @@ export const backdropOptions = ["grey", "light", "dark"] as const;
 export const filterParsers = {
   type: parseAsStringLiteral(imageTypeFilters).withDefault("all"),
   folder: parseAsString.withDefault("all"),
+  subfolders: parseAsBoolean.withDefault(true),
   search: parseAsString.withDefault(""),
   sort: parseAsStringLiteral(imageSortOptions).withDefault("path"),
   backdrop: parseAsStringLiteral(backdropOptions).withDefault("grey"),
