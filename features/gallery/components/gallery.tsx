@@ -69,7 +69,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   return (
     <div
       data-backdrop={filters.backdrop}
-      className="flex w-full flex-1 flex-col gap-4 px-4 pt-6 md:px-6 md:pt-8"
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-6 md:px-6 md:pt-8"
     >
       <GalleryHeader repo={repo} branch={data?.branch ?? repo.branch} status={describeStatus()} />
 

@@ -4,7 +4,7 @@ const linkClass = "transition-colors hover:text-foreground";
 
 export default function AppFooter() {
   return (
-    <footer className="mt-auto flex w-full items-center justify-between px-4 py-6 text-sm text-muted-foreground md:px-6">
+    <footer className="mx-auto mt-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 text-sm text-muted-foreground md:px-6">
       <p>
         Made by{" "}
         <Link

@@ -10,7 +10,7 @@ export function Header() {
 
   return (
     <header className="w-full border-b border-border">
-      <div className="flex h-14 w-full items-center justify-between px-4 md:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-6">
         <Link
           href="/"
           className="text-base font-semibold tracking-tight transition-opacity hover:opacity-70"
