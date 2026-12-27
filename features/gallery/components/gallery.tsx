@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryStates } from "nuqs";
 
 import { useDebouncedQuerySearch } from "@/features/gallery/hooks/use-debounced-query-search";
 import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
 import { useRepoTree } from "@/features/gallery/hooks/use-repo-tree";
 import { filterParsers } from "@/features/gallery/lib/filter-parsers";
+import { rememberRepo } from "@/features/github/lib/recent-repos";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
 import { FilterBar } from "./filter-bar";
@@ -24,6 +25,13 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   const [filters, setFilters] = useQueryStates(filterParsers);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
   const { data, error, images, isPending } = useRepoTree(repo);
+  const isLoaded = data !== undefined;
+  const { owner, repo: name, branch } = repo;
+
+  useEffect(() => {
+    if (isLoaded) rememberRepo({ owner, repo: name, branch });
+  }, [isLoaded, owner, name, branch]);
+
   const updateFilters = (update: Partial<typeof filters>) => {
     void setFilters(update, {
       history: "replace",

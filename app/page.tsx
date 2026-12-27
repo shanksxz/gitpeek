@@ -1,4 +1,5 @@
 import { ExampleRepos } from "@/features/home/example-repos";
+import { RecentRepos } from "@/features/home/recent-repos";
 import { UrlInput } from "@/features/home/url-input";
 
 export default function Home() {
@@ -14,6 +15,7 @@ export default function Home() {
       <div className="mt-8">
         <UrlInput />
       </div>
+      <RecentRepos />
       <section aria-labelledby="examples-heading" className="mt-16 md:mt-20">
         <h2 id="examples-heading" className="mb-5 font-medium">
           Or start with one of these

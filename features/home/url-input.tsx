@@ -5,8 +5,10 @@ import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { galleryHref } from "@/features/github/lib/gallery-href";
 import { parseGithubRepoUrl } from "@/features/github/lib/parse-repo-url";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 const urlSchema = z.object({
   url: z
@@ -18,7 +20,14 @@ const urlSchema = z.object({
     }),
 });
 
-export function UrlInput() {
+interface UrlInputProps {
+  /** "header" is the compact box: no button (Enter submits) and no focus on load. */
+  variant?: "hero" | "header";
+}
+
+export function UrlInput({ variant = "hero" }: UrlInputProps) {
+  const isHero = variant === "hero";
+  const errorId = `${variant}-url-error`;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const router = useRouter();
@@ -31,21 +40,19 @@ export function UrlInput() {
     validators: {
       onDynamic: urlSchema,
     },
-    onSubmit: ({ value }) => {
+    onSubmit: ({ value, formApi }) => {
       const parsed = parseGithubRepoUrl(value.url);
       if (!parsed) return;
 
-      const nextUrl = parsed.branch
-        ? `/gallery/${parsed.owner}/${parsed.repo}?branch=${encodeURIComponent(parsed.branch)}`
-        : `/gallery/${parsed.owner}/${parsed.repo}`;
-
-      router.push(nextUrl);
+      router.push(galleryHref(parsed));
+      // The header box stays on screen when only the branch changes, so empty it here.
+      if (!isHero) formApi.reset();
     },
   });
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (isHero) inputRef.current?.focus();
+  }, [isHero]);
 
   return (
     <form
@@ -53,7 +60,7 @@ export function UrlInput() {
         event.preventDefault();
         void form.handleSubmit();
       }}
-      className="w-full"
+      className={cn("w-full", !isHero && "relative max-w-sm")}
     >
       <form.Field name="url">
         {(field) => {
@@ -68,21 +75,33 @@ export function UrlInput() {
                   value={field.state.value}
                   onChange={(event) => field.handleChange(event.target.value)}
                   onBlur={field.handleBlur}
-                  placeholder="owner/repo or a GitHub URL"
+                  placeholder={isHero ? "owner/repo or a GitHub URL" : "Open another repo"}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
                   aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "url-error" : undefined}
-                  aria-label="GitHub repo"
-                  className="h-12 px-4 sm:flex-1 text-base md:text-base"
+                  aria-describedby={error ? errorId : undefined}
+                  aria-label={isHero ? "GitHub repo" : "Open another repo"}
+                  className={cn(
+                    "text-base",
+                    isHero ? "h-12 px-4 sm:flex-1 md:text-base" : "h-9 px-3 md:text-sm",
+                  )}
                 />
-                <Button type="submit" className="h-12 px-6 text-base">
-                  Open gallery
-                </Button>
+                {isHero ? (
+                  <Button type="submit" className="h-12 px-6 text-base">
+                    Open gallery
+                  </Button>
+                ) : null}
               </div>
               {error ? (
-                <p id="url-error" className="mt-2 text-sm text-destructive">
+                <p
+                  id={errorId}
+                  className={cn(
+                    "mt-2 text-sm text-destructive",
+                    !isHero &&
+                      "absolute top-full right-0 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-md border bg-popover p-3 shadow-md",
+                  )}
+                >
                   {error}
                 </p>
               ) : null}

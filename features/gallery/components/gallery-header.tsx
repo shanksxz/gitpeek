@@ -1,7 +1,9 @@
-import { ArrowUpRight, GitBranch } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { ParsedGithubUrl } from "@/features/github/types";
+
+import { BranchPicker } from "./branch-picker";
 
 interface GalleryHeaderProps {
   repo: ParsedGithubUrl;
@@ -21,13 +23,7 @@ export function GalleryHeader({ repo, branch, status }: GalleryHeaderProps) {
           <p role="status" className="tabular-nums">
             {status}
           </p>
-          {branch ? (
-            <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
-              <GitBranch className="size-4 shrink-0" aria-hidden="true" />
-              <span className="sr-only">Branch</span>
-              {branch}
-            </span>
-          ) : null}
+          {branch ? <BranchPicker owner={repo.owner} repo={repo.repo} current={branch} /> : null}
         </div>
       </div>
       <Button asChild variant="outline" className="text-sm">
