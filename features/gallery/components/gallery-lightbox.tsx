@@ -39,11 +39,12 @@ export function GalleryLightbox({
   return (
     <ImageLightboxDialog
       image={image}
-      position={index + 1}
-      total={browsed.length}
+      images={browsed}
+      index={index}
       backdrop={backdrop}
       onBackdropChange={onBackdropChange}
       onClose={onClose}
+      onNavigate={onNavigate}
       onPrevious={previous ? () => onNavigate(previous.id) : undefined}
       onNext={next ? () => onNavigate(next.id) : undefined}
     />
