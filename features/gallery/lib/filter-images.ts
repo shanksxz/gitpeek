@@ -6,7 +6,7 @@ import type {
   RepoImage,
 } from "@/features/gallery/types";
 
-export type ImageFilters = Omit<ImageFilterState, "backdrop">;
+export type ImageFilters = Omit<ImageFilterState, "backdrop" | "view">;
 
 function extensionMatchesFilter(filter: ImageTypeFilter, extension: string): boolean {
   if (filter === "all") return true;

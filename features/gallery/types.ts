@@ -1,5 +1,6 @@
 import type {
   backdropOptions,
+  galleryViews,
   imageSortOptions,
   imageTypeFilters,
 } from "@/features/gallery/lib/filter-parsers";
@@ -21,6 +22,9 @@ export type ImageSort = (typeof imageSortOptions)[number];
 
 export type Backdrop = (typeof backdropOptions)[number];
 
+/** How results are shown: tiles of a given size, or a list. */
+export type GalleryView = (typeof galleryViews)[number];
+
 export interface FormatCount {
   type: ImageTypeFilter;
   count: number;
@@ -34,4 +38,5 @@ export interface ImageFilterState {
   search: string;
   sort: ImageSort;
   backdrop: Backdrop;
+  view: GalleryView;
 }
