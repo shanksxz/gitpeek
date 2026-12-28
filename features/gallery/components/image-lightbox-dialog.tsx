@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import axios from "axios";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Download, Loader2, X } from "lucide-react";
-import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,38 +13,51 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { imageFitClass } from "@/features/gallery/lib/image-fit";
 import { formatBytes } from "@/features/gallery/lib/image-utils";
+import type { Size } from "@/features/gallery/lib/zoom";
 import type { Backdrop, RepoImage } from "@/features/gallery/types";
 
 import { BackdropToggle } from "./backdrop-toggle";
 import { CopyMenu } from "./copy-menu";
+import { ThumbnailStrip } from "./thumbnail-strip";
+import { ViewerStage } from "./viewer-stage";
 
 interface LightboxProps {
   image: RepoImage;
-  position: number;
-  total: number;
+  /** The images being browsed, and where the open one is among them. */
+  images: RepoImage[];
+  index: number;
   backdrop: Backdrop;
   onBackdropChange: (backdrop: Backdrop) => void;
   onClose: () => void;
+  onNavigate: (imageId: string) => void;
   onPrevious?: () => void;
   onNext?: () => void;
 }
 
 export function ImageLightboxDialog({
   image,
-  position,
-  total,
+  images,
+  index,
   backdrop,
   onBackdropChange,
   onClose,
+  onNavigate,
   onPrevious,
   onNext,
 }: LightboxProps) {
+  const [measured, setMeasured] = useState<{ id: string; size: Size } | null>(null);
+
   useHotkeys([
     { hotkey: "ArrowLeft", callback: () => onPrevious?.() },
     { hotkey: "ArrowRight", callback: () => onNext?.() },
   ]);
+
+  // Vector images scale to any size, so theirs would say little.
+  const dimensions =
+    measured?.id === image.id && image.extension !== "svg"
+      ? `${measured.size.width} × ${measured.size.height}`
+      : null;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -79,11 +91,28 @@ export function ImageLightboxDialog({
           </div>
         </div>
 
-        <LightboxStage key={image.id} image={image} backdrop={backdrop} />
+        <ViewerStage
+          key={image.id}
+          image={image}
+          backdrop={backdrop}
+          onNaturalSize={(size) => setMeasured({ id: image.id, size })}
+          onPrevious={onPrevious}
+          onNext={onNext}
+        />
 
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 md:px-6">
-          <p className="text-sm text-muted-foreground">
+        {images.length > 1 ? (
+          <ThumbnailStrip
+            images={images}
+            activeIndex={index}
+            backdrop={backdrop}
+            onNavigate={onNavigate}
+          />
+        ) : null}
+
+        <div className="grid grid-cols-[auto_1fr] items-center gap-2 border-t px-4 py-3 md:grid-cols-[1fr_auto_1fr] md:px-6">
+          <p className="col-span-2 truncate text-sm text-muted-foreground tabular-nums md:col-span-1">
             {image.extension.toUpperCase()}, {formatBytes(image.size)}
+            {dimensions ? `, ${dimensions}` : ""}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -95,8 +124,8 @@ export function ImageLightboxDialog({
             >
               <ChevronLeft aria-hidden="true" />
             </Button>
-            <span className="min-w-16 text-center text-sm tabular-nums">
-              {position.toLocaleString("en")} / {total.toLocaleString("en")}
+            <span className="min-w-16 text-center text-xs whitespace-nowrap tabular-nums sm:text-sm">
+              {(index + 1).toLocaleString("en")} / {images.length.toLocaleString("en")}
             </span>
             <Button
               variant="outline"
@@ -116,40 +145,6 @@ export function ImageLightboxDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function LightboxStage({ image, backdrop }: { image: RepoImage; backdrop: Backdrop }) {
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-
-  return (
-    <div data-backdrop={backdrop} className="relative min-h-0 flex-1 bg-(--backdrop)">
-      {status === "error" ? (
-        <p className="flex h-full items-center justify-center bg-muted text-muted-foreground">
-          This image couldn’t be loaded
-        </p>
-      ) : (
-        <div className="absolute inset-4 md:inset-10">
-          <Image
-            src={image.rawUrl}
-            alt={image.name}
-            fill
-            sizes="100vw"
-            loading="eager"
-            className={imageFitClass(image.extension)}
-            onLoad={() => setStatus("ready")}
-            onError={() => setStatus("error")}
-          />
-        </div>
-      )}
-      {status === "loading" ? (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="rounded-full bg-background p-3">
-            <Loader2 className="size-5 animate-spin" aria-label="Loading image" />
-          </div>
-        </div>
-      ) : null}
-    </div>
   );
 }
 
