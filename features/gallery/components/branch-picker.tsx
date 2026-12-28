@@ -72,7 +72,7 @@ export function BranchPicker({ owner, repo, current }: BranchPickerProps) {
             className="h-9 text-base md:text-sm"
           />
         </form>
-        <div className="max-h-72 overflow-y-auto p-1">
+        <div className="scrollbar-quiet max-h-72 overflow-y-auto p-1">
           {isPending ? (
             <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
               Loading branches…

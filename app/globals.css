@@ -172,6 +172,12 @@
   --backdrop: oklch(0.22 0 0);
 }
 
+/* Some browsers draw scrollbars over the content, so leave room beside it as well. */
+@utility scrollbar-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

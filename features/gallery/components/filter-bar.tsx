@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -13,14 +12,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { isImageSort } from "@/features/gallery/lib/filter-parsers";
+import type { FolderTree } from "@/features/gallery/lib/folder-tree";
 import type {
   FormatCount,
   ImageFilterState,
   ImageSort,
   ImageTypeFilter,
 } from "@/features/gallery/types";
+import { cn } from "@/lib/utils";
 
 import { BackdropToggle } from "./backdrop-toggle";
+import { FolderPanel } from "./folder-panel";
 
 const SORT_OPTIONS: Array<{ value: ImageSort; label: string }> = [
   { value: "path", label: "Sort by path" },
@@ -37,8 +39,10 @@ interface FilterBarProps {
   searchValue: string;
   onSearchChange: (search: string) => void;
   setFilters: (update: Partial<ImageFilterState>) => void;
-  folders: string[];
+  /** Left out when there are no folders to choose between. */
+  folderTree: FolderTree | null;
   formats: FormatCount[];
+  /** Images of any format in the chosen folder. */
   totalCount: number;
 }
 
@@ -48,7 +52,7 @@ export function FilterBar({
   searchValue,
   onSearchChange,
   setFilters,
-  folders,
+  folderTree,
   formats,
   totalCount,
 }: FilterBarProps) {
@@ -73,12 +77,9 @@ export function FilterBar({
             className="h-9 pl-9 text-base md:text-sm"
           />
         </label>
-        <FolderSelect
-          folders={folders}
-          value={filters.folder}
-          onChange={(folder) => setFilters({ folder })}
-          disabled={disabled}
-        />
+        {folderTree ? (
+          <FolderPanel tree={folderTree} filters={filters} setFilters={setFilters} />
+        ) : null}
         <Select
           value={filters.sort}
           onValueChange={(sort) => {
@@ -86,7 +87,10 @@ export function FilterBar({
           }}
           disabled={disabled}
         >
-          <SelectTrigger aria-label="Sort images" className={selectTriggerClass}>
+          <SelectTrigger
+            aria-label="Sort images"
+            className={cn(selectTriggerClass, !folderTree && "max-md:col-span-2")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="end">
@@ -114,44 +118,6 @@ export function FilterBar({
         />
       </div>
     </section>
-  );
-}
-
-interface FolderSelectProps {
-  folders: string[];
-  value: string;
-  onChange: (folder: string) => void;
-  disabled: boolean;
-}
-
-function FolderSelect({ folders, value, onChange, disabled }: FolderSelectProps) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Select
-      open={open}
-      onOpenChange={setOpen}
-      value={value}
-      onValueChange={onChange}
-      disabled={disabled}
-    >
-      <SelectTrigger aria-label="Filter by folder" className={selectTriggerClass}>
-        <SelectValue>{value === "all" ? "All folders" : value}</SelectValue>
-      </SelectTrigger>
-      <SelectContent position="popper" align="end">
-        {/* Radix keeps closed items mounted, which makes typing slow in repos with many folders. */}
-        {open ? (
-          <SelectGroup>
-            <SelectItem value="all">All folders</SelectItem>
-            {folders.map((folder) => (
-              <SelectItem key={folder} value={folder}>
-                {folder}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        ) : null}
-      </SelectContent>
-    </Select>
   );
 }
 

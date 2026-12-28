@@ -41,7 +41,7 @@ export function ImageCard({ image, onOpen }: ImageCardProps) {
           </span>
         )}
       </span>
-      <span className="mt-2 block truncate text-[13px] leading-4 text-foreground">
+      <span className="mt-2 block truncate text-[0.8125rem] leading-4 text-foreground">
         {image.name}
       </span>
       <span className="block truncate text-xs leading-4 text-muted-foreground">
