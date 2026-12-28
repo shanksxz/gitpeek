@@ -18,10 +18,12 @@ const READING_LINE_REM = 8;
 interface VirtualGridProps {
   view: GalleryView;
   images: RepoImage[];
+  selectedIds: ReadonlySet<string>;
   onOpen: (imageId: string) => void;
+  onToggle: (imageId: string, isRange: boolean) => void;
 }
 
-export function VirtualGrid({ view, images, onOpen }: VirtualGridProps) {
+export function VirtualGrid({ view, images, selectedIds, onOpen, onToggle }: VirtualGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [remPx] = useState(() => remToPx(1));
   const [{ width, top }, setBounds] = useState({ width: 0, top: 0 });
@@ -91,7 +93,14 @@ export function VirtualGrid({ view, images, onOpen }: VirtualGridProps) {
             }}
           >
             {images.slice(start, start + columns).map((image) => (
-              <Item key={image.id} image={image} onOpen={() => onOpen(image.id)} />
+              <Item
+                key={image.id}
+                image={image}
+                isSelected={selectedIds.has(image.id)}
+                isSelecting={selectedIds.size > 0}
+                onOpen={() => onOpen(image.id)}
+                onToggle={(isRange) => onToggle(image.id, isRange)}
+              />
             ))}
           </div>
         );
