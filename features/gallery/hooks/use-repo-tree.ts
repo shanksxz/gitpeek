@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { RepoImage } from "@/features/gallery/types";
 import { fetchGithubTree, RepoTreeError } from "@/features/github/lib/fetch-repo-tree";
-import { getRawUrl } from "@/features/github/lib/get-raw-url";
+import { getBlobUrl, getRawUrl } from "@/features/github/lib/get-raw-url";
 import type { GithubTreeItem, ParsedGithubUrl } from "@/features/github/types";
 import { getFolderPath, getExtension, isImagePath } from "@/features/gallery/lib/image-utils";
 
@@ -19,6 +19,7 @@ function mapTreeToImages(
   for (const item of tree) {
     if (item.type !== "blob" || !isImagePath(item.path)) continue;
 
+    const file = { owner, repo, branch, path: item.path };
     images.push({
       id: item.path,
       path: item.path,
@@ -27,7 +28,8 @@ function mapTreeToImages(
       extension: getExtension(item.path),
       size: item.size,
       sha: item.sha,
-      rawUrl: getRawUrl({ owner, repo, branch, path: item.path }),
+      rawUrl: getRawUrl(file),
+      githubUrl: getBlobUrl(file),
     });
   }
 

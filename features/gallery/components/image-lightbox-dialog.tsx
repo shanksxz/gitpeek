@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import axios from "axios";
-import { ChevronLeft, ChevronRight, Download, Loader2, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Download, Loader2, X } from "lucide-react";
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { formatBytes } from "@/features/gallery/lib/image-utils";
 import type { Backdrop, RepoImage } from "@/features/gallery/types";
 
 import { BackdropToggle } from "./backdrop-toggle";
+import { CopyMenu } from "./copy-menu";
 
 interface LightboxProps {
   image: RepoImage;
@@ -62,6 +63,13 @@ export function ImageLightboxDialog({
             </DialogDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <CopyMenu image={image} />
+            <Button asChild variant="outline" className="h-9 min-w-9 text-sm max-sm:px-0">
+              <a href={image.githubUrl} target="_blank" rel="noopener noreferrer">
+                <span className="max-sm:sr-only">GitHub</span>
+                <ArrowUpRight aria-hidden="true" />
+              </a>
+            </Button>
             <DownloadButton image={image} />
             <DialogClose asChild>
               <Button variant="ghost" size="icon-lg" aria-label="Close">
@@ -170,7 +178,7 @@ function DownloadButton({ image }: { image: RepoImage }) {
 
   return (
     <Button
-      className="h-9 px-3 text-sm"
+      className="h-9 min-w-9 px-3 text-sm max-sm:px-0"
       onClick={() => void handleDownload()}
       disabled={isDownloading}
       aria-busy={isDownloading}
@@ -180,7 +188,7 @@ function DownloadButton({ image }: { image: RepoImage }) {
       ) : (
         <Download aria-hidden="true" />
       )}
-      {isDownloading ? "Saving…" : "Download"}
+      <span className="max-sm:sr-only">{isDownloading ? "Saving…" : "Download"}</span>
     </Button>
   );
 }

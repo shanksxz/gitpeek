@@ -14,6 +14,8 @@ export interface RepoImage {
   size?: number;
   sha: string;
   rawUrl: string;
+  /** The image's page on GitHub. */
+  githubUrl: string;
 }
 
 export type ImageTypeFilter = (typeof imageTypeFilters)[number];
