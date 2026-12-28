@@ -14,6 +14,7 @@ import {
 import { isImageSort } from "@/features/gallery/lib/filter-parsers";
 import type { FolderTree } from "@/features/gallery/lib/folder-tree";
 import type {
+  Backdrop,
   FormatCount,
   ImageFilterState,
   ImageSort,
@@ -40,6 +41,7 @@ interface FilterBarProps {
   searchValue: string;
   onSearchChange: (search: string) => void;
   setFilters: (update: Partial<ImageFilterState>) => void;
+  onBackdropChange: (backdrop: Backdrop) => void;
   /** Left out when there are no folders to choose between. */
   folderTree: FolderTree | null;
   formats: FormatCount[];
@@ -53,6 +55,7 @@ export function FilterBar({
   searchValue,
   onSearchChange,
   setFilters,
+  onBackdropChange,
   folderTree,
   formats,
   totalCount,
@@ -119,11 +122,7 @@ export function FilterBar({
           totalCount={totalCount}
           onChange={(type) => setFilters({ type })}
         />
-        <BackdropToggle
-          value={filters.backdrop}
-          onChange={(backdrop) => setFilters({ backdrop })}
-          className="ml-auto"
-        />
+        <BackdropToggle value={filters.backdrop} onChange={onBackdropChange} className="ml-auto" />
       </div>
     </section>
   );

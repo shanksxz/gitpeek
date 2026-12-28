@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useQueryStates } from "nuqs";
 
+import { useActiveImage } from "@/features/gallery/hooks/use-active-image";
 import { useDebouncedQuerySearch } from "@/features/gallery/hooks/use-debounced-query-search";
 import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
 import { useRepoTree } from "@/features/gallery/hooks/use-repo-tree";
 import { filterParsers } from "@/features/gallery/lib/filter-parsers";
 import { hasFolderChoice } from "@/features/gallery/lib/folder-tree";
-import type { GalleryView, RepoImage } from "@/features/gallery/types";
+import type { Backdrop, GalleryView, RepoImage } from "@/features/gallery/types";
 import { rememberRepo } from "@/features/github/lib/recent-repos";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
@@ -26,7 +27,7 @@ function describeCount(visible: number, total: number): string {
 
 export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   const [filters, setFilters] = useQueryStates(filterParsers);
-  const [activeImageId, setActiveImageId] = useState<string | null>(null);
+  const { activeImageId, openImage, showImage, closeImage } = useActiveImage();
   const { data, error, images, isPending } = useRepoTree(repo);
   const isLoaded = data !== undefined;
   const { owner, repo: name, branch } = repo;
@@ -36,7 +37,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   }, [isLoaded, owner, name, branch]);
 
   const updateFilters = (update: Partial<typeof filters>) => {
-    void setFilters(update, {
+    return setFilters(update, {
       history: "replace",
       scroll: false,
     });
@@ -52,11 +53,20 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
 
   const folders = hasFolderChoice(folderTree) ? folderTree : null;
 
-  // Drop the selection once its image leaves the list. Clearing it (rather than just hiding the
-  // lightbox) keeps it from reopening by itself if the image comes back.
-  if (activeImageId && !filteredImages.some((image) => image.id === activeImageId)) {
-    setActiveImageId(null);
-  }
+  // Closing the viewer returns to an address from before a backdrop was picked in it, so the pick
+  // is also kept here.
+  const [pickedBackdrop, setPickedBackdrop] = useState<Backdrop | null>(null);
+  const backdrop = pickedBackdrop ?? filters.backdrop;
+  const changeBackdrop = (next: Backdrop) => {
+    setPickedBackdrop(next);
+    void updateFilters({ backdrop: next });
+  };
+
+  const handleOpen = async (imageId: string) => {
+    // A search typed just before is saved first, or going back to the results would lose it.
+    if (searchInput !== filters.search) await updateFilters({ search: searchInput });
+    await openImage(imageId);
+  };
 
   const hasFilters =
     filters.type !== "all" || filters.folder !== "all" || searchInput.trim().length > 0;
@@ -73,7 +83,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
 
   return (
     <div
-      data-backdrop={filters.backdrop}
+      data-backdrop={backdrop}
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-6 md:px-6 md:pt-8"
     >
       <GalleryHeader repo={repo} branch={data?.branch ?? repo.branch} status={describeStatus()} />
@@ -91,7 +101,8 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <FilterBar
               disabled={isPending}
-              filters={filters}
+              filters={{ ...filters, backdrop }}
+              onBackdropChange={changeBackdrop}
               searchValue={searchInput}
               onSearchChange={setSearchInput}
               setFilters={updateFilters}
@@ -107,7 +118,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
                 images={filteredImages}
                 hasFilters={hasFilters}
                 onClearFilters={clearFilters}
-                onOpen={setActiveImageId}
+                onOpen={(imageId) => void handleOpen(imageId)}
               />
             </div>
           </div>
@@ -116,11 +127,12 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
 
       <GalleryLightbox
         images={filteredImages}
+        allImages={images}
         activeImageId={activeImageId}
-        backdrop={filters.backdrop}
-        onBackdropChange={(backdrop) => updateFilters({ backdrop })}
-        onClose={() => setActiveImageId(null)}
-        onNavigate={setActiveImageId}
+        backdrop={backdrop}
+        onBackdropChange={changeBackdrop}
+        onClose={closeImage}
+        onNavigate={showImage}
       />
     </div>
   );
