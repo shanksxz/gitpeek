@@ -8,7 +8,7 @@ import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
 import { useRepoTree } from "@/features/gallery/hooks/use-repo-tree";
 import { filterParsers } from "@/features/gallery/lib/filter-parsers";
 import { hasFolderChoice } from "@/features/gallery/lib/folder-tree";
-import type { RepoImage } from "@/features/gallery/types";
+import type { GalleryView, RepoImage } from "@/features/gallery/types";
 import { rememberRepo } from "@/features/github/lib/recent-repos";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
@@ -102,6 +102,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
             {data?.truncated ? <TruncatedNotice /> : null}
             <div className="pt-2">
               <GalleryResults
+                view={filters.view}
                 isPending={isPending}
                 images={filteredImages}
                 hasFilters={hasFilters}
@@ -126,6 +127,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
 }
 
 interface GalleryResultsProps {
+  view: GalleryView;
   isPending: boolean;
   images: RepoImage[];
   hasFilters: boolean;
@@ -134,15 +136,16 @@ interface GalleryResultsProps {
 }
 
 function GalleryResults({
+  view,
   isPending,
   images,
   hasFilters,
   onClearFilters,
   onOpen,
 }: GalleryResultsProps) {
-  if (isPending) return <GridSkeleton />;
+  if (isPending) return <GridSkeleton view={view} />;
   if (images.length === 0) {
     return <EmptyState hasFilters={hasFilters} onClearFilters={onClearFilters} />;
   }
-  return <VirtualGrid images={images} onOpen={onOpen} />;
+  return <VirtualGrid view={view} images={images} onOpen={onOpen} />;
 }

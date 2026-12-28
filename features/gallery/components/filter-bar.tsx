@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import { BackdropToggle } from "./backdrop-toggle";
 import { FolderPanel } from "./folder-panel";
+import { ViewSelect } from "./view-select";
 
 const SORT_OPTIONS: Array<{ value: ImageSort; label: string }> = [
   { value: "path", label: "Sort by path" },
@@ -62,21 +63,28 @@ export function FilterBar({
       className="z-10 -mx-4 grid grid-cols-1 gap-3 border-b border-border bg-background px-4 py-3 md:sticky md:top-0 md:mx-0 md:px-0"
     >
       <div className="grid grid-cols-2 gap-2 md:flex">
-        <label className="relative col-span-2 block min-w-0 md:flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search by name or path"
-            aria-label="Search images"
+        <div className="col-span-2 flex min-w-0 gap-2 md:flex-1">
+          <label className="relative block min-w-0 flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={searchValue}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Search by name or path"
+              aria-label="Search images"
+              disabled={disabled}
+              className="h-9 pl-9 text-base md:text-sm"
+            />
+          </label>
+          <ViewSelect
+            value={filters.view}
+            onChange={(view) => setFilters({ view })}
             disabled={disabled}
-            className="h-9 pl-9 text-base md:text-sm"
           />
-        </label>
+        </div>
         {folderTree ? (
           <FolderPanel tree={folderTree} filters={filters} setFilters={setFilters} />
         ) : null}
