@@ -178,6 +178,13 @@
   scrollbar-color: var(--input) transparent;
 }
 
+/* For bars that images scroll behind: also hides tile outlines, which reach 4px past the tiles. */
+@utility cover-outlines {
+  box-shadow:
+    -4px 0 var(--background),
+    4px 0 var(--background);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

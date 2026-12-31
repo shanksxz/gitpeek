@@ -23,7 +23,7 @@ export function SelectCheckbox({ name, checked, onToggle, className }: SelectChe
         onChange={({ nativeEvent }) =>
           onToggle(nativeEvent instanceof MouseEvent && nativeEvent.shiftKey)
         }
-        className="size-4 cursor-pointer accent-primary"
+        className="size-4 scroll-my-32 cursor-pointer accent-primary"
       />
     </label>
   );

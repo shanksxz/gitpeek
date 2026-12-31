@@ -41,6 +41,7 @@ interface SelectionBarProps {
   onCancel: () => void;
 }
 
+/** Hidden until an image is selected. */
 export function SelectionBar({
   count,
   bytes,
@@ -51,15 +52,23 @@ export function SelectionBar({
   onDownload,
   onCancel,
 }: SelectionBarProps) {
+  if (count === 0 && status.step !== "downloading") return null;
+
   const isTooLarge = count > ZIP_MAX_IMAGES || (count > 1 && bytes > ZIP_MAX_BYTES);
 
   return (
     <section
       aria-label="Selected images"
-      className="sticky bottom-4 z-20 mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-md border bg-popover p-2 text-popover-foreground shadow-md"
+      className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-3 md:mx-0 md:cover-outlines md:px-0"
     >
       {status.step === "downloading" ? null : (
-        <Button variant="ghost" size="icon-lg" aria-label="Clear selection" onClick={onClear}>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label="Clear selection"
+          className="-ml-2"
+          onClick={onClear}
+        >
           <X aria-hidden="true" />
         </Button>
       )}
@@ -83,7 +92,9 @@ export function SelectionBar({
           {selectableCount === null ? null : (
             <Button variant="outline" className={buttonClass} onClick={onSelectAll}>
               Select all
-              <span className="max-sm:hidden">{selectableCount.toLocaleString("en")}</span>
+              <span className="tabular-nums opacity-70 max-sm:hidden">
+                {selectableCount.toLocaleString("en")}
+              </span>
             </Button>
           )}
           <Button className={buttonClass} onClick={onDownload} disabled={isTooLarge}>

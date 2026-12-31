@@ -109,7 +109,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
       {error && !data ? (
         <RepoErrorState error={error} />
       ) : (
-        <div className="flex gap-8">
+        <div className="flex flex-1 gap-8">
           <FolderSidebar
             isPending={isPending}
             tree={folders}
@@ -141,22 +141,19 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
                 onOpen={(imageId) => void handleOpen(imageId)}
               />
             </div>
+            <SelectionBar
+              count={selection.selectedImages.length}
+              bytes={totalBytes(selection.selectedImages)}
+              selectableCount={selection.isAllSelected ? null : filteredImages.length}
+              status={zip.status}
+              onSelectAll={() => changeSelection(selection.selectAllShown)}
+              onClear={() => changeSelection(selection.clear)}
+              onDownload={() => void handleDownload()}
+              onCancel={zip.cancel}
+            />
           </div>
         </div>
       )}
-
-      {selection.selectedImages.length > 0 || zip.status.step === "downloading" ? (
-        <SelectionBar
-          count={selection.selectedImages.length}
-          bytes={totalBytes(selection.selectedImages)}
-          selectableCount={selection.isAllSelected ? null : filteredImages.length}
-          status={zip.status}
-          onSelectAll={() => changeSelection(selection.selectAllShown)}
-          onClear={() => changeSelection(selection.clear)}
-          onDownload={() => void handleDownload()}
-          onCancel={zip.cancel}
-        />
-      ) : null}
 
       <GalleryLightbox
         images={filteredImages}

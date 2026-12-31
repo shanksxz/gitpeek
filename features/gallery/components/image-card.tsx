@@ -13,7 +13,7 @@ import { SelectCheckbox } from "./select-checkbox";
 export interface ImageItemProps {
   image: RepoImage;
   isSelected: boolean;
-  /** Whether any image is selected, which keeps every checkbox in view. */
+  /** Whether any image is selected. Checkboxes then stay in view, and clicking an image picks it. */
   isSelecting: boolean;
   onOpen: () => void;
   onToggle: (isRange: boolean) => void;
@@ -26,9 +26,10 @@ export function ImageCard({ image, isSelected, isSelecting, onOpen, onToggle }: 
     <div className="group relative min-w-0">
       <button
         type="button"
-        onClick={onOpen}
+        onClick={(event) => (isSelecting ? onToggle(event.shiftKey) : onOpen())}
+        aria-pressed={isSelecting ? isSelected : undefined}
         title={image.path}
-        className="block w-full min-w-0 cursor-pointer text-left outline-none"
+        className="block w-full min-w-0 scroll-my-32 cursor-pointer text-left select-none outline-none"
       >
         <span
           className={cn(
