@@ -1,4 +1,4 @@
-import axios, { HttpStatusCode } from "axios";
+import axios, { HttpStatusCode, type AxiosResponse } from "axios";
 
 import type {
   GithubRepoResponse,
@@ -10,10 +10,13 @@ const GITHUB_API_BASE = "https://api.github.com";
 
 export class RepoTreeError extends Error {
   code: "NOT_FOUND" | "RATE_LIMIT" | "TRUNCATED" | "UNKNOWN";
+  /** When a rate limit ends, in milliseconds since 1970, if GitHub said. */
+  retryAt: number | null;
 
-  constructor(message: string, code: RepoTreeError["code"]) {
+  constructor(message: string, code: RepoTreeError["code"], retryAt: number | null = null) {
     super(message);
     this.code = code;
+    this.retryAt = retryAt;
   }
 }
 
@@ -40,17 +43,27 @@ async function githubGet<T>(url: string, signal?: AbortSignal) {
   });
 }
 
-function isGithubRateLimit({
-  status,
-  remaining,
-  retryAfter,
-  message,
-}: {
+interface GithubStatus {
   status: number;
   remaining?: string;
+  /** When the hourly limit starts over, in seconds since 1970. */
+  resetAt?: string;
+  /** Seconds to wait. */
   retryAfter?: string;
   message?: string;
-}) {
+}
+
+function readStatus({ status, headers, data }: AxiosResponse<unknown>): GithubStatus {
+  return {
+    status,
+    remaining: headers["x-ratelimit-remaining"],
+    resetAt: headers["x-ratelimit-reset"],
+    retryAfter: headers["retry-after"],
+    message: (data as GithubErrorResponse | undefined)?.message,
+  };
+}
+
+function isGithubRateLimit({ status, remaining, retryAfter, message }: GithubStatus) {
   if (status === HttpStatusCode.TooManyRequests) return true;
   if (retryAfter) return true;
   if (status === HttpStatusCode.Forbidden && remaining === "0") return true;
@@ -60,25 +73,31 @@ function isGithubRateLimit({
   return normalizedMessage.includes("rate limit");
 }
 
-function throwForGithubStatus({
-  status,
-  remaining,
-  retryAfter,
-  message,
-}: {
-  status: number;
-  remaining?: string;
-  retryAfter?: string;
-  message?: string;
-}) {
+function getRetryAt({ remaining, resetAt, retryAfter }: GithubStatus): number | null {
+  const waitSeconds = Number(retryAfter);
+  if (waitSeconds > 0) return Date.now() + waitSeconds * 1000;
+  const resetSeconds = Number(resetAt);
+  return remaining === "0" && resetSeconds > 0 ? resetSeconds * 1000 : null;
+}
+
+function throwForGithubStatus(response: AxiosResponse<unknown>) {
+  const github = readStatus(response);
+  const { status } = github;
+
   if (status === HttpStatusCode.NotFound) {
     throw new RepoTreeError("Repo or branch could not be found.", "NOT_FOUND");
   }
 
-  if (isGithubRateLimit({ status, remaining, retryAfter, message })) {
+  if (isGithubRateLimit(github)) {
+    const retryAt = getRetryAt(github);
+    const reason =
+      github.remaining === "0"
+        ? "GitHub allows 60 requests an hour without signing in, and your network has used them all."
+        : "GitHub is getting too many requests from your network.";
     throw new RepoTreeError(
-      "GitHub is rate limiting requests right now. Please wait a bit and try again.",
+      retryAt === null ? `${reason} Wait a few minutes, then try again.` : reason,
       "RATE_LIMIT",
+      retryAt,
     );
   }
 
@@ -99,12 +118,7 @@ async function fetchDefaultBranch({
     signal,
   );
 
-  throwForGithubStatus({
-    status: response.status,
-    remaining: response.headers["x-ratelimit-remaining"],
-    retryAfter: response.headers["retry-after"],
-    message: (response.data as GithubErrorResponse | undefined)?.message,
-  });
+  throwForGithubStatus(response);
 
   return response.data.default_branch;
 }
@@ -125,12 +139,7 @@ async function fetchTreeForBranch({
     signal,
   );
 
-  throwForGithubStatus({
-    status: response.status,
-    remaining: response.headers["x-ratelimit-remaining"],
-    retryAfter: response.headers["retry-after"],
-    message: (response.data as GithubErrorResponse | undefined)?.message,
-  });
+  throwForGithubStatus(response);
 
   return response.data;
 }
@@ -175,12 +184,7 @@ export async function fetchGithubBranches({
     signal,
   );
 
-  throwForGithubStatus({
-    status: response.status,
-    remaining: response.headers["x-ratelimit-remaining"],
-    retryAfter: response.headers["retry-after"],
-    message: (response.data as GithubErrorResponse | undefined)?.message,
-  });
+  throwForGithubStatus(response);
 
   return response.data.map((branch) => branch.name);
 }

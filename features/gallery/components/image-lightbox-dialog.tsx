@@ -119,19 +119,25 @@ export function ImageLightboxDialog({
               variant="outline"
               size="icon-lg"
               onClick={onPrevious}
-              disabled={!onPrevious}
+              aria-disabled={!onPrevious}
               aria-label="Previous image"
             >
               <ChevronLeft aria-hidden="true" />
             </Button>
-            <span className="min-w-16 text-center text-xs whitespace-nowrap tabular-nums sm:text-sm">
+            <p role="status" className="sr-only">
+              {image.name}, image {index + 1} of {images.length}
+            </p>
+            <span
+              aria-hidden="true"
+              className="min-w-16 text-center text-xs whitespace-nowrap tabular-nums sm:text-sm"
+            >
               {(index + 1).toLocaleString("en")} / {images.length.toLocaleString("en")}
             </span>
             <Button
               variant="outline"
               size="icon-lg"
               onClick={onNext}
-              disabled={!onNext}
+              aria-disabled={!onNext}
               aria-label="Next image"
             >
               <ChevronRight aria-hidden="true" />
@@ -152,6 +158,7 @@ function DownloadButton({ image }: { image: RepoImage }) {
   const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownload = async () => {
+    if (isDownloading) return;
     setIsDownloading(true);
     try {
       await downloadImage(image);
@@ -164,7 +171,7 @@ function DownloadButton({ image }: { image: RepoImage }) {
     <Button
       className="h-9 min-w-9 px-3 text-sm max-sm:px-0"
       onClick={() => void handleDownload()}
-      disabled={isDownloading}
+      aria-disabled={isDownloading}
       aria-busy={isDownloading}
     >
       {isDownloading ? (

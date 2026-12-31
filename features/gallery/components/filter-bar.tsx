@@ -1,8 +1,10 @@
 "use client";
 
+import type { RefObject } from "react";
 import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Select,
   SelectContent,
@@ -36,6 +38,7 @@ const SORT_OPTIONS: Array<{ value: ImageSort; label: string }> = [
 const selectTriggerClass = "w-full min-w-0 text-sm data-[size=default]:h-9 md:w-44";
 
 interface FilterBarProps {
+  searchRef: RefObject<HTMLInputElement | null>;
   disabled: boolean;
   filters: ImageFilterState;
   searchValue: string;
@@ -50,6 +53,7 @@ interface FilterBarProps {
 }
 
 export function FilterBar({
+  searchRef,
   disabled,
   filters,
   searchValue,
@@ -73,14 +77,24 @@ export function FilterBar({
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
+              ref={searchRef}
               type="search"
+              aria-keyshortcuts="/"
               value={searchValue}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder="Search by name or path"
               aria-label="Search images"
               disabled={disabled}
-              className="h-9 pl-9 text-base md:text-sm"
+              className="peer h-9 pl-9 text-base md:text-sm"
             />
+            {searchValue ? null : (
+              <Kbd
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1.5 right-1.5 peer-focus:hidden pointer-coarse:hidden"
+              >
+                /
+              </Kbd>
+            )}
           </label>
           <ViewSelect
             value={filters.view}
@@ -115,7 +129,7 @@ export function FilterBar({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex min-h-8 items-center gap-4">
+      <div className="flex min-h-10 items-center gap-4">
         <FormatTabs
           formats={formats}
           active={filters.type}
