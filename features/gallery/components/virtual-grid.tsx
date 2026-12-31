@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
+import { useReturnToImage } from "@/features/gallery/hooks/use-return-to-image";
 import { remToPx } from "@/features/gallery/lib/rem-to-px";
 import { getViewLayout, keepPlace } from "@/features/gallery/lib/view-layout";
 import type { GalleryView, RepoImage } from "@/features/gallery/types";
@@ -17,13 +18,21 @@ const READING_LINE_REM = 8;
 
 interface VirtualGridProps {
   view: GalleryView;
+  openImageId: string | null;
   images: RepoImage[];
   selectedIds: ReadonlySet<string>;
   onOpen: (imageId: string) => void;
   onToggle: (imageId: string, isRange: boolean) => void;
 }
 
-export function VirtualGrid({ view, images, selectedIds, onOpen, onToggle }: VirtualGridProps) {
+export function VirtualGrid({
+  view,
+  openImageId,
+  images,
+  selectedIds,
+  onOpen,
+  onToggle,
+}: VirtualGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [remPx] = useState(() => remToPx(1));
   const [{ width, top }, setBounds] = useState({ width: 0, top: 0 });
@@ -73,6 +82,16 @@ export function VirtualGrid({ view, images, selectedIds, onOpen, onToggle }: Vir
     const offset = (virtualizer.scrollOffset ?? 0) + linePx - top;
     const place = keepPlace(shown.layout, layout, offset);
     if (place !== null) window.scrollTo({ top: top + place - linePx, behavior: "instant" });
+  });
+
+  useReturnToImage({
+    gridRef,
+    images,
+    openImageId,
+    columns,
+    rowPx,
+    topPx: top,
+    coveredPx: READING_LINE_REM * remPx,
   });
 
   const Item = view === "list" ? ImageRow : ImageCard;

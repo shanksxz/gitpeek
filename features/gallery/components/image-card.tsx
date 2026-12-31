@@ -26,6 +26,7 @@ export function ImageCard({ image, isSelected, isSelecting, onOpen, onToggle }: 
     <div className="group relative min-w-0">
       <button
         type="button"
+        data-image-id={image.id}
         onClick={(event) => (isSelecting ? onToggle(event.shiftKey) : onOpen())}
         aria-pressed={isSelecting ? isSelected : undefined}
         title={image.path}

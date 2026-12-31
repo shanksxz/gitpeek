@@ -113,7 +113,7 @@ export function ViewerStage({
             variant="ghost"
             size="icon"
             aria-label="Zoom out"
-            disabled={!isZoomed}
+            aria-disabled={!isZoomed}
             onClick={() => zoomBy(1 / ZOOM_STEP)}
           >
             <Minus aria-hidden="true" />
@@ -130,7 +130,7 @@ export function ViewerStage({
             variant="ghost"
             size="icon"
             aria-label="Zoom in"
-            disabled={view.scale >= getMaxScale(sizes)}
+            aria-disabled={view.scale >= getMaxScale(sizes)}
             onClick={() => zoomBy(ZOOM_STEP)}
           >
             <Plus aria-hidden="true" />

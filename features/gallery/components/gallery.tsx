@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryStates } from "nuqs";
 
 import { useActiveImage } from "@/features/gallery/hooks/use-active-image";
 import { useDebouncedQuerySearch } from "@/features/gallery/hooks/use-debounced-query-search";
 import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
+import { useIsSlow } from "@/features/gallery/hooks/use-is-slow";
 import { useImageSelection } from "@/features/gallery/hooks/use-image-selection";
 import { useZipDownload } from "@/features/gallery/hooks/use-zip-download";
 import { totalBytes } from "@/features/gallery/lib/zip-images";
@@ -17,10 +18,16 @@ import { rememberRepo } from "@/features/github/lib/recent-repos";
 import type { ParsedGithubUrl } from "@/features/github/types";
 
 import { FilterBar } from "./filter-bar";
-import { EmptyState, RepoErrorState, TruncatedNotice } from "./gallery-feedback";
+import {
+  EmptyState,
+  MissingImageNotice,
+  RepoErrorState,
+  TruncatedNotice,
+} from "./gallery-feedback";
 import { FolderSidebar } from "./folder-sidebar";
 import { GalleryHeader } from "./gallery-header";
 import { GalleryLightbox } from "./gallery-lightbox";
+import { GalleryShortcuts } from "./gallery-shortcuts";
 import { SelectionBar } from "./selection-bar";
 import { GridSkeleton, VirtualGrid } from "./virtual-grid";
 
@@ -32,7 +39,9 @@ function describeCount(visible: number, total: number): string {
 export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   const [filters, setFilters] = useQueryStates(filterParsers);
   const { activeImageId, openImage, showImage, closeImage } = useActiveImage();
-  const { data, error, images, isPending } = useRepoTree(repo);
+  const { data, error, images, isPending, refetch } = useRepoTree(repo);
+  const isSlow = useIsSlow(isPending);
+  const searchRef = useRef<HTMLInputElement>(null);
   const isLoaded = data !== undefined;
   const { owner, repo: name, branch } = repo;
 
@@ -75,6 +84,8 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   const selection = useImageSelection(images, filteredImages);
   const zip = useZipDownload(repo.repo, data?.branch ?? "");
 
+  const canClear = selection.selectedImages.length > 0 && zip.status.step !== "downloading";
+
   const changeSelection = (change: () => void) => {
     zip.dismiss();
     change();
@@ -95,7 +106,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
   };
 
   const describeStatus = () => {
-    if (isPending) return "Scanning repo…";
+    if (isPending) return isSlow ? "Still scanning. Big repos take longer." : "Scanning repo…";
     return data ? describeCount(filteredImages.length, images.length) : "";
   };
 
@@ -104,10 +115,16 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
       data-backdrop={backdrop}
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-6 md:px-6 md:pt-8"
     >
-      <GalleryHeader repo={repo} branch={data?.branch ?? repo.branch} status={describeStatus()} />
+      <GalleryHeader repo={repo} branch={data?.branch ?? repo.branch} status={describeStatus()}>
+        <GalleryShortcuts
+          searchRef={searchRef}
+          isViewerOpen={activeImageId !== null}
+          onClearSelection={canClear ? () => changeSelection(selection.clear) : undefined}
+        />
+      </GalleryHeader>
 
       {error && !data ? (
-        <RepoErrorState error={error} />
+        <RepoErrorState error={error} onRetry={() => void refetch()} />
       ) : (
         <div className="flex flex-1 gap-8">
           <FolderSidebar
@@ -116,8 +133,13 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
             filters={filters}
             setFilters={updateFilters}
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div
+            id="images"
+            tabIndex={-1}
+            className="flex min-w-0 flex-1 flex-col gap-4 outline-none"
+          >
             <FilterBar
+              searchRef={searchRef}
               disabled={isPending}
               filters={{ ...filters, backdrop }}
               onBackdropChange={changeBackdrop}
@@ -129,9 +151,15 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
               totalCount={folderCount}
             />
             {data?.truncated ? <TruncatedNotice /> : null}
+            <MissingImageNotice
+              imageId={activeImageId}
+              images={data ? images : null}
+              onDismiss={closeImage}
+            />
             <div className="pt-2">
               <GalleryResults
                 view={filters.view}
+                openImageId={activeImageId}
                 isPending={isPending}
                 images={filteredImages}
                 hasFilters={hasFilters}
@@ -170,6 +198,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
 
 interface GalleryResultsProps {
   view: GalleryView;
+  openImageId: string | null;
   isPending: boolean;
   images: RepoImage[];
   hasFilters: boolean;
@@ -181,6 +210,7 @@ interface GalleryResultsProps {
 
 function GalleryResults({
   view,
+  openImageId,
   isPending,
   images,
   hasFilters,
@@ -196,6 +226,7 @@ function GalleryResults({
   return (
     <VirtualGrid
       view={view}
+      openImageId={openImageId}
       images={images}
       selectedIds={selectedIds}
       onToggle={onToggle}

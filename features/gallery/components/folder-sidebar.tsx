@@ -1,3 +1,4 @@
+import { SkipLink } from "@/components/layouts/skip-link";
 import type { FolderTree } from "@/features/gallery/lib/folder-tree";
 
 import { FolderBrowser, FolderBrowserSkeleton, type FolderBrowserProps } from "./folder-browser";
@@ -17,6 +18,7 @@ export function FolderSidebar({ isPending, tree, ...props }: FolderSidebarProps)
       aria-label="Folders"
       className="sticky top-0 hidden max-h-dvh w-60 shrink-0 flex-col self-start py-3 lg:flex"
     >
+      <SkipLink href="#images">Skip folders</SkipLink>
       {tree ? <FolderBrowser tree={tree} {...props} /> : <FolderBrowserSkeleton />}
     </nav>
   );
