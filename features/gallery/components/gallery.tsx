@@ -6,6 +6,9 @@ import { useQueryStates } from "nuqs";
 import { useActiveImage } from "@/features/gallery/hooks/use-active-image";
 import { useDebouncedQuerySearch } from "@/features/gallery/hooks/use-debounced-query-search";
 import { useImageFilter } from "@/features/gallery/hooks/use-image-filter";
+import { useImageSelection } from "@/features/gallery/hooks/use-image-selection";
+import { useZipDownload } from "@/features/gallery/hooks/use-zip-download";
+import { totalBytes } from "@/features/gallery/lib/zip-images";
 import { useRepoTree } from "@/features/gallery/hooks/use-repo-tree";
 import { filterParsers } from "@/features/gallery/lib/filter-parsers";
 import { hasFolderChoice } from "@/features/gallery/lib/folder-tree";
@@ -18,6 +21,7 @@ import { EmptyState, RepoErrorState, TruncatedNotice } from "./gallery-feedback"
 import { FolderSidebar } from "./folder-sidebar";
 import { GalleryHeader } from "./gallery-header";
 import { GalleryLightbox } from "./gallery-lightbox";
+import { SelectionBar } from "./selection-bar";
 import { GridSkeleton, VirtualGrid } from "./virtual-grid";
 
 function describeCount(visible: number, total: number): string {
@@ -68,6 +72,20 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
     await openImage(imageId);
   };
 
+  const selection = useImageSelection(images, filteredImages);
+  const zip = useZipDownload(repo.repo, data?.branch ?? "");
+
+  const changeSelection = (change: () => void) => {
+    zip.dismiss();
+    change();
+  };
+
+  const handleDownload = async () => {
+    const failed = await zip.download(selection.selectedImages);
+    // Leaves the failed images selected, so Download tries just those again.
+    if (failed.length > 0) selection.narrowTo(failed);
+  };
+
   const hasFilters =
     filters.type !== "all" || filters.folder !== "all" || searchInput.trim().length > 0;
 
@@ -91,7 +109,7 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
       {error && !data ? (
         <RepoErrorState error={error} />
       ) : (
-        <div className="flex gap-8">
+        <div className="flex flex-1 gap-8">
           <FolderSidebar
             isPending={isPending}
             tree={folders}
@@ -117,10 +135,22 @@ export function Gallery({ repo }: { repo: ParsedGithubUrl }) {
                 isPending={isPending}
                 images={filteredImages}
                 hasFilters={hasFilters}
+                selectedIds={selection.selectedIds}
+                onToggle={(id, isRange) => changeSelection(() => selection.toggle(id, isRange))}
                 onClearFilters={clearFilters}
                 onOpen={(imageId) => void handleOpen(imageId)}
               />
             </div>
+            <SelectionBar
+              count={selection.selectedImages.length}
+              bytes={totalBytes(selection.selectedImages)}
+              selectableCount={selection.isAllSelected ? null : filteredImages.length}
+              status={zip.status}
+              onSelectAll={() => changeSelection(selection.selectAllShown)}
+              onClear={() => changeSelection(selection.clear)}
+              onDownload={() => void handleDownload()}
+              onCancel={zip.cancel}
+            />
           </div>
         </div>
       )}
@@ -143,6 +173,8 @@ interface GalleryResultsProps {
   isPending: boolean;
   images: RepoImage[];
   hasFilters: boolean;
+  selectedIds: ReadonlySet<string>;
+  onToggle: (imageId: string, isRange: boolean) => void;
   onClearFilters: () => void;
   onOpen: (imageId: string) => void;
 }
@@ -152,6 +184,8 @@ function GalleryResults({
   isPending,
   images,
   hasFilters,
+  selectedIds,
+  onToggle,
   onClearFilters,
   onOpen,
 }: GalleryResultsProps) {
@@ -159,5 +193,13 @@ function GalleryResults({
   if (images.length === 0) {
     return <EmptyState hasFilters={hasFilters} onClearFilters={onClearFilters} />;
   }
-  return <VirtualGrid view={view} images={images} onOpen={onOpen} />;
+  return (
+    <VirtualGrid
+      view={view}
+      images={images}
+      selectedIds={selectedIds}
+      onToggle={onToggle}
+      onOpen={onOpen}
+    />
+  );
 }

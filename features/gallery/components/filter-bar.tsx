@@ -63,7 +63,7 @@ export function FilterBar({
   return (
     <section
       aria-label="Filters"
-      className="z-10 -mx-4 grid grid-cols-1 gap-3 border-b border-border bg-background px-4 py-3 md:sticky md:top-0 md:mx-0 md:px-0"
+      className="z-10 -mx-4 grid grid-cols-1 gap-3 border-b border-border bg-background px-4 py-3 md:sticky md:top-0 md:mx-0 md:cover-outlines md:px-0"
     >
       <div className="grid grid-cols-2 gap-2 md:flex">
         <div className="col-span-2 flex min-w-0 gap-2 md:flex-1">

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import axios from "axios";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Download, Loader2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { downloadImage } from "@/features/gallery/lib/download-file";
 import { formatBytes } from "@/features/gallery/lib/image-utils";
 import type { Size } from "@/features/gallery/lib/zoom";
 import type { Backdrop, RepoImage } from "@/features/gallery/types";
@@ -154,18 +154,7 @@ function DownloadButton({ image }: { image: RepoImage }) {
   const handleDownload = async () => {
     setIsDownloading(true);
     try {
-      const { data: blob } = await axios.get<Blob>(image.rawUrl, { responseType: "blob" });
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = objectUrl;
-      link.download = image.name;
-      link.rel = "noopener";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 250);
-    } catch {
-      window.open(image.rawUrl, "_blank", "noopener,noreferrer");
+      await downloadImage(image);
     } finally {
       setIsDownloading(false);
     }
